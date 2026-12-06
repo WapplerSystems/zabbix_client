@@ -120,6 +120,8 @@ zabbix_export:
           key: typo3_ComposerAudit_ok
           history: 30d
           description: '1 = composer audit ran, 0 = it failed (reason in the raw item).'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JAVASCRIPT
               parameters:
@@ -163,7 +165,7 @@ zabbix_export:
               expression: 'last(/Template TYPO3 9-14/typo3_ComposerAudit_vulnerabilities)>0'
               name: 'TYPO3 Composer security advisories on {HOST.NAME}'
               opdata: '{ITEM.LASTVALUE1} advisories'
-              priority: HIGH
+              priority: AVERAGE
               description: 'composer audit found advisories for installed packages. Details: item ''TYPO3 Composer security advisories (list)''.'
               tags:
                 - tag: Application
@@ -263,6 +265,8 @@ zabbix_export:
           type: DEPENDENT
           key: typo3_ComposerOutdated_ok
           history: 30d
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JAVASCRIPT
               parameters:
@@ -338,6 +342,8 @@ zabbix_export:
           type: DEPENDENT
           key: typo3_ComposerVersion_ok
           history: 30d
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JAVASCRIPT
               parameters:
@@ -354,6 +360,8 @@ zabbix_export:
           type: DEPENDENT
           key: typo3_ComposerVersion_update
           history: 90d
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -686,6 +694,7 @@ zabbix_export:
           key: typo3_GetLastExtensionListUpdate
           delay: 1d
           history: 90d
+          units: unixtime
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -718,6 +727,7 @@ zabbix_export:
           key: typo3_GetLastSchedulerRun
           delay: 1d
           history: 90d
+          units: unixtime
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -778,6 +788,8 @@ zabbix_export:
           delay: '{$TYPO3.DELAY.HOURLY}'
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -961,7 +973,7 @@ zabbix_export:
               expression: 'last(/Template TYPO3 9-14/typo3_GetTotalLogFilesSize)>102400'
               name: 'TYPO3 log files are bigger than 100MB'
               event_name: 'TYPO3 log files are bigger than 100MB on {HOST.HOST}'
-              priority: HIGH
+              priority: WARNING
               tags:
                 - tag: Application
                   value: TYPO3
@@ -1098,7 +1110,7 @@ zabbix_export:
               expression: 'last(/Template TYPO3 9-14/typo3_GetZabbixLogFileSize)>0'
               name: 'TYPO3 Zabbix log file increased'
               event_name: 'TYPO3 Zabbix log file increased on {HOST.HOST}'
-              priority: HIGH
+              priority: WARNING
               description: 'An indicator of unauthorized access to the interface'
         - uuid: 35447910d3ac46239edd859a0b7392c8
           name: 'TYPO3 has failed scheduler tasks'
@@ -1107,6 +1119,8 @@ zabbix_export:
           delay: 8h
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1136,6 +1150,8 @@ zabbix_export:
           delay: 1d
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1171,6 +1187,8 @@ zabbix_export:
           delay: 1d
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1236,6 +1254,8 @@ zabbix_export:
           delay: '{$TYPO3.DELAY.HOURLY}'
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1261,6 +1281,8 @@ zabbix_export:
           history: 90d
           trends: '0'
           description: 'wapplersystems/zabbix_client >= 14.2.3: renders a bundled test PDF into a PNG through the TYPO3 image processing. 0 = PDF previews/thumbnails cannot be generated.'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1295,6 +1317,8 @@ zabbix_export:
           delay: 8h
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1316,7 +1340,7 @@ zabbix_export:
               expression: 'last(/Template TYPO3 9-14/typo3_HasRemainingUpdates)=1'
               name: 'TYPO3 Has remaining updates'
               event_name: 'TYPO3 Has remaining updates on {HOST.HOST}'
-              priority: HIGH
+              priority: WARNING
               tags:
                 - tag: Application
                   value: TYPO3
@@ -1327,6 +1351,8 @@ zabbix_export:
           delay: '{$TYPO3.DELAY.HOURLY}'
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1380,6 +1406,8 @@ zabbix_export:
           delay: '{$TYPO3.DELAY.HOURLY}'
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -1537,6 +1565,8 @@ zabbix_export:
           key: typo3_OpCacheMemory_cache_full
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -2196,6 +2226,8 @@ zabbix_export:
           delay: 1d
           history: 90d
           trends: '0'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -2248,6 +2280,8 @@ zabbix_export:
           key: typo3_ScriptExecution_executed
           history: 90d
           description: '1 = the web server executes PHP files in typo3temp/assets or fileadmin. Any file written there through another vulnerability becomes a web shell.'
+          valuemap:
+            name: Ja/Nein
           preprocessing:
             - type: JSONPATH
               parameters:
@@ -2392,6 +2426,14 @@ zabbix_export:
           value: '0'
           description: '1 = Hoster/Distribution patcht ohne Versionssprung (Backport) und das ist geprüft; unterdrückt die PHP-Versionstrigger. Begründung + Datum in der Host-Makro-Beschreibung.'
         - macro: '{$TYPO3_CLIENT_PATH}'
+      valuemaps:
+        - uuid: 1a4deb13984c4e8380a3e8d2a0049e54
+          name: Ja/Nein
+          mappings:
+            - value: '0'
+              newvalue: Nein
+            - value: '1'
+              newvalue: Ja
   triggers:
     - uuid: b6671967cb5147348c1e1d7c140f1011
       expression: 'min(/Template Frontend Performance/web.test.time[Frontend Performance,Startseite,resp],{$FRONTEND.WINDOW})>2'
