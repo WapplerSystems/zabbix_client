@@ -61,6 +61,7 @@ Result
      "value": {
        "count": 99,
        "packages": {"typo3/cms-core": "13.4.16", "guzzlehttp/guzzle": "7.11.0"},
+       "types": {"typo3/cms-core": "typo3-cms-framework", "guzzlehttp/guzzle": "library"},
        "unresolved": {"apache-solr-for-typo3/solr": "dev-main"},
        "root": "acme/website",
        "generated": 1758450000
@@ -68,7 +69,9 @@ Result
    }
 
 ``packages`` contains every package with a comparable release version, ``count`` is its
-size. Four groups are deliberately left out of it:
+size. ``types`` holds the composer package type of each of them, so a consumer can tell
+TYPO3 extensions (``typo3-cms-extension``) and the core (``typo3-cms-framework``) from
+other libraries. Four groups are deliberately left out of it:
 
 *  The root package, which is the project itself and not a published package.
 *  Replaced and provided virtual packages, which have no code and no version.

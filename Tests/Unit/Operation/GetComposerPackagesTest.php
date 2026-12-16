@@ -120,6 +120,23 @@ class GetComposerPackagesTest extends UnitTestCase
     }
 
     #[Test]
+    public function executeReportsThePackageTypeOfEveryCheckablePackage(): void
+    {
+        $value = (new GetComposerPackages())->execute()->getValue();
+
+        self::assertArrayHasKey('types', $value);
+        self::assertSame(array_keys($value['packages']), array_keys($value['types']));
+    }
+
+    #[Test]
+    public function executeReportsTheCoreAsFrameworkPackage(): void
+    {
+        $value = (new GetComposerPackages())->execute()->getValue();
+
+        self::assertSame('typo3-cms-framework', $value['types']['typo3/cms-core'] ?? null);
+    }
+
+    #[Test]
     public function executeExcludesDevRequirementsByDefault(): void
     {
         $operation = new GetComposerPackages();
