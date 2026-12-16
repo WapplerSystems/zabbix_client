@@ -170,6 +170,8 @@ If the installation does not provide the composer runtime API, the operation ret
 
 .. _items_getpackagistoutdated:
 
+.. _items_getpackagistoutdated:
+
 GetPackagistOutdated
 ====================
 
