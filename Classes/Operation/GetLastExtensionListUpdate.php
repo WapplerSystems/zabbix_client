@@ -14,12 +14,9 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Utility\ExtensionUtility;
 use TYPO3\CMS\Extensionmanager\Task\UpdateExtensionListTask;
-use TYPO3\CMS\Scheduler\Task\AbstractTask;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\OperationResult;
-use TYPO3\CMS\Core\Information\Typo3Version;
 
 #[MonitoringOperation('GetLastExtensionListUpdate')]
 class GetLastExtensionListUpdate implements IOperation, SingletonInterface
@@ -27,7 +24,6 @@ class GetLastExtensionListUpdate implements IOperation, SingletonInterface
 
     public function execute(array $parameter = []): OperationResult
     {
-        $typo3Version = GeneralUtility::makeInstance(Typo3Version::class);
         if (!ExtensionManagementUtility::isLoaded('scheduler')) {
             return new OperationResult(true, 0);
         }
@@ -37,36 +33,22 @@ class GetLastExtensionListUpdate implements IOperation, SingletonInterface
             ->getQueryBuilderForTable('tx_scheduler_task');
         $queryBuilder->getRestrictions()->removeAll();
 
-        $result = $queryBuilder->select('t.*')
-            ->addSelect(
-                'g.groupName AS taskGroupName',
-                'g.description AS taskGroupDescription',
-                'g.deleted AS isTaskGroupDeleted'
-            )
-            ->from('tx_scheduler_task', 't')
-            ->leftJoin(
-                't',
-                'tx_scheduler_task_group',
-                'g',
-                $queryBuilder->expr()->eq('t.task_group', $queryBuilder->quoteIdentifier('g.uid'))
-            )
+        // Since TYPO3 v14 the task type is stored in the column "tasktype";
+        // "serialized_task_object" is no longer filled for new tasks.
+        $lastExecution = $queryBuilder
+            ->selectLiteral('MAX(' . $queryBuilder->quoteIdentifier('lastexecution_time') . ')')
+            ->from('tx_scheduler_task')
             ->where(
-                $queryBuilder->expr()->eq('t.deleted', 0)
-            );
-        $result = $result->orderBy('g.sorting')
-            ->executeQuery();
+                $queryBuilder->expr()->eq('deleted', 0),
+                $queryBuilder->expr()->eq(
+                    'tasktype',
+                    $queryBuilder->createNamedParameter(UpdateExtensionListTask::class)
+                )
+            )
+            ->executeQuery()
+            ->fetchOne();
 
-        while ($task = $result->fetchAssociative()) {
-
-            $taskObj = unserialize($task['serialized_task_object'], [AbstractTask::class]);
-            if (get_class($taskObj) === UpdateExtensionListTask::class) {
-                if (!empty($task['lastexecution_time'])) {
-                    return new OperationResult(true, (int)$task['lastexecution_time']);
-                }
-            }
-        }
-
-        return new OperationResult(true, 0);
+        return new OperationResult(true, (int)$lastExecution);
     }
 
 }

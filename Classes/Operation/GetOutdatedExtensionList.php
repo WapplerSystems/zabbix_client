@@ -10,87 +10,37 @@ namespace WapplerSystems\ZabbixClient\Operation;
  */
 
 use TYPO3\CMS\Core\SingletonInterface;
-use TYPO3\CMS\Extensionmanager\Domain\Model\Extension;
-use TYPO3\CMS\Extensionmanager\Utility\ListUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\OperationResult;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use WapplerSystems\ZabbixClient\Utility\TerExtensionInformation;
 
 /**
- * An Operation that returns a list of outdated extensions
- *
+ * An Operation that returns a comma separated list of outdated extensions
+ * (TER review state -2 of the installed version), or false if there are none.
  */
 #[MonitoringOperation('GetOutdatedExtensionList')]
 class GetOutdatedExtensionList implements IOperation, SingletonInterface
 {
-
     /**
-     *
-     * @param array $parameter Array of extension locations as string (system, global, local)
-     * @return OperationResult The extension list
+     * @param array $parameter "scope": loaded, existing or empty for both
      */
     public function execute(array $parameter = []): OperationResult
     {
         $scope = $parameter['scope'] ?? '';
+        $extensions = GeneralUtility::makeInstance(TerExtensionInformation::class)
+            ->findExtensionsByReviewState(TerExtensionInformation::REVIEW_STATE_OUTDATED);
 
-        /**
-         * @var ListUtility
-         */
-        $listUtility = GeneralUtility::makeInstance(ListUtility::class);
+        $exts = match ($scope) {
+            'loaded' => $extensions['loaded'],
+            'existing' => $extensions['existing'],
+            default => array_merge($extensions['loaded'], $extensions['existing']),
+        };
 
-        $extensionInformation = $listUtility->getAvailableAndInstalledExtensionsWithAdditionalInformation();
-        $loadedOutdated = [];
-        $existingOutdated = [];
-
-        foreach ($extensionInformation as $extensionKey => $information) {
-            if (
-                array_key_exists('terObject', $information)
-                && $information['terObject'] instanceof Extension
-            ) {
-                /** @var Extension $terObject */
-                $terObject = $information['terObject'];
-                $insecureStatus = $terObject->getReviewState();
-                if ($insecureStatus === -2) {
-                    if (
-                        array_key_exists('installed', $information)
-                        && $information['installed'] === true
-                    ) {
-                        $loadedOutdated[] = [
-                            'extensionKey' => $extensionKey,
-                            'version' => $terObject->getVersion(),
-                        ];
-                    } else {
-                        $existingOutdated[] = [
-                            'extensionKey' => $extensionKey,
-                            'version' => $terObject->getVersion(),
-                        ];
-                    }
-                }
-            }
-
-        }
-
-        if ($scope === 'loaded') {
-            $exts = $loadedOutdated;
-        } else {
-            if ($scope === 'existing') {
-                $exts = $existingOutdated;
-            } else {
-                $exts = array_merge($loadedOutdated, $existingOutdated);
-            }
-        }
-
-        if (count($exts) === 0) {
+        if ($exts === []) {
             return new OperationResult(true, false);
         }
 
-        $out = '';
-        foreach ($exts as $ext) {
-            $out .= $ext['extensionKey'] . ',';
-        }
-        $out = substr($out, 0, -1);
-
-        return new OperationResult(true, $out);
+        return new OperationResult(true, implode(',', array_column($exts, 'extensionKey')));
     }
-
 }
