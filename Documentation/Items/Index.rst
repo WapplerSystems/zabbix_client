@@ -168,6 +168,108 @@ If the installation does not provide the composer runtime API, the operation ret
 ``{"status": false, "value": "Composer runtime API not available"}``.
 
 
+.. _items_getpackagistoutdated:
+
+GetPackagistOutdated
+====================
+
+Reports outdated TYPO3 extensions and libraries from the Packagist metadata. It needs
+neither ``proc_open()`` nor a composer binary on the server, only outgoing HTTPS to
+``repo.packagist.org``. The installed versions come from the composer runtime data, as
+in ``GetComposerPackages``.
+
+.. code-block:: none
+
+   https://example.org/zabbixclient/?operation=GetPackagistOutdated&scope=extensions
+   https://example.org/zabbixclient/?operation=GetPackagistOutdated&scope=other
+
+Updates are judged within the **installed major**. Many extensions maintain several
+majors for the same TYPO3 version (EXT:container 3.x and 4.x on TYPO3 13), so a newer
+major alone is no update; it is reported in ``newerMajor`` for information. Below 1.0
+every minor counts as a major of its own, as composer treats ``^0.5``.
+
+A major is reported as ``staleMajor`` when a newer major exists and the installed one
+has had no release for ``staleDays`` days. The default of 365 days follows the release
+history of the 200 most installed TYPO3 extensions: a release gap of more than a year
+within a maintained major occurs in only about 6 % of the gaps, while three quarters of
+the superseded majors never get a release again.
+
+The answers of Packagist are cached for 24 hours in the cache
+``zabbixclient_packagist``. Set ``packagist.repositoryUrl`` in the extension
+configuration to use a mirror.
+
+Parameters
+----------
+
+.. t3-field-list-table::
+ :header-rows: 1
+
+ - :Parameter:
+     Parameter
+   :Default:
+     Default
+   :Description:
+     Description
+
+ - :Parameter:
+     scope
+   :Default:
+     all
+   :Description:
+     ``extensions`` (packages of type ``typo3-cms-extension``), ``other``
+     (everything else) or ``all``.
+
+ - :Parameter:
+     includeCore
+   :Default:
+     0
+   :Description:
+     Also check the TYPO3 core packages. They are left out because
+     ``HasUpdate`` and ``HasSecurityUpdate`` already report them.
+
+ - :Parameter:
+     includeDev
+   :Default:
+     0
+   :Description:
+     Also check packages that are only required for development.
+
+ - :Parameter:
+     staleDays
+   :Default:
+     365
+   :Description:
+     Days without a release before a superseded major counts as no longer
+     maintained.
+
+Result
+------
+
+.. code-block:: json
+
+   {"status": true, "value": {
+     "scope": "extensions", "staleDays": 365, "checked": 42,
+     "outdatedCount": 2, "patchCount": 1, "minorCount": 1,
+     "newerMajorCount": 3, "abandonedCount": 0, "staleMajorCount": 1,
+     "packages": [{"package": "b13/container", "type": "typo3-cms-extension",
+       "version": "3.2.1", "latestInMajor": "3.2.4", "level": "patch",
+       "newerMajor": "4.1.3", "lastReleaseInMajor": 1780272000, "staleMajor": false,
+       "abandoned": false, "replacement": null}],
+     "notOnPackagist": ["acme/sitepackage"], "failedCount": 0, "failed": {}, "unresolved": {}
+   }}
+
+``packages`` lists every package with an update in its major, a newer major or the
+abandoned flag. ``notOnPackagist`` are private or path packages that cannot be checked,
+``failed`` are packages whose metadata could not be fetched; they count as unchecked,
+never as current, and ``failedCount`` counts them so that a monitoring system can alert
+on an incomplete result. When no package at all could be fetched, the operation returns
+``status: false``.
+
+Vulnerabilities are not checked by this operation: the template
+``TYPO3 Composer Security`` matches the result of ``GetComposerPackages`` against the
+advisory databases.
+
+
 .. _items_script_execution:
 
 HasScriptExecutionInPublicDirs, GetScriptFilesInPublicDirs
