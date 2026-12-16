@@ -14,6 +14,8 @@ zabbix_export:
 
       Add this template in addition to the general TYPO3 template and set {$TYPO3_CLIENT_KEY} on the host.
 
+      The TYPO3 core is left out, HasSecurityUpdate of the TYPO3 template covers it; set {$TYPO3_AUDIT_INCLUDE_CORE} to 1 to include it. Findings are counted separately for TYPO3 extensions and other packages, and a finding whose fix is only released in a newer major is reported on its own.
+
       How it works: the extension only delivers the package inventory. OSV performs the version matching, the Packagist advisory API supplies CVE id, severity, title and link. Both are joined on the GitHub advisory id, which keeps the check at two HTTP requests per run - JavaScript preprocessing in Zabbix is limited to 10 seconds.
     groups:
     - name: Templates/Applications
@@ -94,13 +96,82 @@ zabbix_export:
       - type: JAVASCRIPT
         parameters:
         - |
-          var out = {count: 0, bySeverity: {critical: 0, high: 0, medium: 0, low: 0, unknown: 0}, vulns: [], text: '', error: ''};
+          var out = {count: 0, bySeverity: {critical: 0, high: 0, medium: 0, low: 0, unknown: 0}, byKind: {extension: 0, other: 0}, majorUpgrade: 0, vulns: [], text: '', error: ''};
           var rank = {critical: 0, high: 1, medium: 2, low: 3, unknown: 4};
+
+          // The release line of a version: its major, or major.minor below 1.0.
+          function line(version) {
+              var m = /^v?(\d+)(?:\.(\d+))?/.exec(String(version));
+              if (!m) {
+                  return null;
+              }
+              return m[1] === '0' ? '0.' + (m[2] || '0') : m[1];
+          }
+
+          // Compares two numeric versions part by part; suffixes are ignored.
+          function compare(a, b) {
+              var x = String(a).replace(/^v/, '').split(/[.-]/), y = String(b).replace(/^v/, '').split(/[.-]/);
+              for (var k = 0; k < Math.max(x.length, y.length); k++) {
+                  var p = parseInt(x[k] || '0', 10) || 0, q = parseInt(y[k] || '0', 10) || 0;
+                  if (p !== q) {
+                      return p < q ? -1 : 1;
+                  }
+              }
+              return 0;
+          }
+
+          // Whether the release closing the advisory for the installed version is in the installed
+          // major. affectedVersions looks like ">=3.0.0,<3.2.5|>=4.0.0,<4.1.2". Returns "in major",
+          // "major upgrade" (the fix is in a later major), "no fix" or "unknown" (no usable range).
+          function fix(affected, version) {
+              if (!affected) {
+                  return 'unknown';
+              }
+              var ranges = String(affected).split('|');
+              for (var k = 0; k < ranges.length; k++) {
+                  var lower = null, upper = null, upperIncl = false, parts = ranges[k].split(',');
+                  for (var c = 0; c < parts.length; c++) {
+                      var m = /^\s*(>=|>|<=|<|==|=)?\s*v?([0-9]\S*)\s*$/.exec(parts[c]);
+                      if (!m) {
+                          continue;
+                      }
+                      if (m[1] === '<' || m[1] === '<=') {
+                          upper = m[2];
+                          upperIncl = m[1] === '<=';
+                      } else if (m[1] === '>=' || m[1] === '>') {
+                          lower = m[2];
+                      } else {
+                          lower = upper = m[2];
+                          upperIncl = true;
+                      }
+                  }
+                  if (lower !== null && compare(version, lower) < 0) {
+                      continue;
+                  }
+                  if (upper !== null && (upperIncl ? compare(version, upper) > 0 : compare(version, upper) >= 0)) {
+                      continue;
+                  }
+                  if (upper === null || upperIncl) {
+                      // An open or inclusive upper bound means no fixed release is known.
+                      return 'no fix';
+                  }
+                  return line(upper) === line(version) ? 'in major' : 'major upgrade';
+              }
+              return 'unknown';
+          }
 
           try {
               var inv = JSON.parse(value);
               var pkgs = (inv && inv.packages) || {};
-              var names = Object.keys(pkgs);
+              var types = (inv && inv.types) || {};
+              var includeCore = '{$TYPO3_AUDIT_INCLUDE_CORE}' === '1';
+              var names = [];
+              for (var nm in pkgs) {
+                  // The core is reported by HasSecurityUpdate of the TYPO3 template.
+                  if (pkgs.hasOwnProperty(nm) && (includeCore || types[nm] !== 'typo3-cms-framework')) {
+                      names.push(nm);
+                  }
+              }
               if (names.length === 0) {
                   return JSON.stringify(out);
               }
@@ -186,7 +257,11 @@ zabbix_export:
                       if (rank[sev] === undefined) {
                           sev = 'unknown';
                       }
+                      var kind = types[name] === 'typo3-cms-extension' ? 'extension' : 'other';
+                      var fixed = fix(adv ? adv.affectedVersions : null, pkgs[name]);
                       out.bySeverity[sev]++;
+                      out.byKind[kind]++;
+                      out.majorUpgrade += fixed === 'major upgrade' ? 1 : 0;
                       out.count++;
                       if (out.vulns.length < 100) {
                           out.vulns.push({
@@ -195,6 +270,8 @@ zabbix_export:
                               id: id,
                               cve: cve,
                               sev: sev,
+                              kind: kind,
+                              fix: fixed,
                               title: (adv && adv.title) ? adv.title : '',
                               url: (adv && adv.link) ? adv.link : 'https://osv.dev/vulnerability/' + id
                           });
@@ -212,7 +289,7 @@ zabbix_export:
               var lines = [];
               for (var t = 0; t < out.vulns.length; t++) {
                   var v = out.vulns[t];
-                  lines.push('[' + v.sev + '] ' + v.pkg + ' ' + v.ver + ' - ' + v.cve + ' - ' + v.title + ' ' + v.url);
+                  lines.push('[' + v.sev + '] [' + v.kind + '] ' + v.pkg + ' ' + v.ver + ' (fix: ' + v.fix + ') - ' + v.cve + ' - ' + v.title + ' ' + v.url);
               }
               out.text = lines.join('\n');
               if (out.text.length > 60000) {
@@ -363,10 +440,70 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
+    - uuid: a67d7d4f88104b4a82cb2760cd413c6f
+      name: 'TYPO3 security: in TYPO3 extensions'
+      type: DEPENDENT
+      key: typo3.composer.audit.extensions
+      delay: '0'
+      history: 7d
+      trends: '0'
+      value_type: UNSIGNED
+      description: Findings in packages of type typo3-cms-extension. Discards the value when the audit fails.
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.byKind.extension
+        error_handler: DISCARD_VALUE
+      master_item:
+        key: typo3.composer.audit
+      tags:
+      - tag: Application
+        value: TYPO3
+    - uuid: 913727204ad24d05a1ae87cdb317b834
+      name: 'TYPO3 security: in other packages'
+      type: DEPENDENT
+      key: typo3.composer.audit.other
+      delay: '0'
+      history: 7d
+      trends: '0'
+      value_type: UNSIGNED
+      description: Findings in libraries and every other package type except the TYPO3 core. Discards the value when the audit fails.
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.byKind.other
+        error_handler: DISCARD_VALUE
+      master_item:
+        key: typo3.composer.audit
+      tags:
+      - tag: Application
+        value: TYPO3
+    - uuid: 4c95dae7c4914c3bb020b5cbda514a50
+      name: 'TYPO3 security: fixed only in a newer major'
+      type: DEPENDENT
+      key: typo3.composer.audit.major_upgrade
+      delay: '0'
+      history: 7d
+      trends: '0'
+      value_type: UNSIGNED
+      description: Findings whose fix is not released in the installed major, so the package needs a major upgrade. Discards the value when the audit fails.
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.majorUpgrade
+        error_handler: DISCARD_VALUE
+      master_item:
+        key: typo3.composer.audit
+      tags:
+      - tag: Application
+        value: TYPO3
     macros:
     - macro: '{$TYPO3_CLIENT_KEY}'
       value: ''
       description: apiKey from the zabbix_client extension configuration.
+    - macro: '{$TYPO3_AUDIT_INCLUDE_CORE}'
+      value: '0'
+      description: 1 = also audit the TYPO3 core packages. They are left out because HasSecurityUpdate of the TYPO3 template reports them.
     - macro: '{$TYPO3_AUDIT_IGNORE}'
       value: ''
       description: Comma separated CVE or GHSA ids to suppress (accepted risk).
@@ -429,6 +566,18 @@ zabbix_export:
     dependencies:
     - name: 'TYPO3: {ITEM.VALUE} medium vulnerability(ies) in composer packages'
       expression: last(/TYPO3 Composer Security/typo3.composer.audit.medium)>0
+    tags:
+    - tag: Application
+      value: TYPO3
+  - uuid: 82b37cdb793e4f4583e42a8099482209
+    expression: last(/TYPO3 Composer Security/typo3.composer.audit.major_upgrade)>0
+    name: 'TYPO3: {ITEM.VALUE} vulnerability(ies) fixed only in a newer major'
+    event_name: 'TYPO3: {ITEM.VALUE} vulnerability(ies) fixed only in a newer major on {HOST.HOST}'
+    priority: WARNING
+    description: |-
+      The installed major of these packages has no release fixing the advisory. An update within the major does not help; plan the upgrade to the next major.
+
+      The findings marked "(fix: major upgrade)" are in item "TYPO3 security: findings" (typo3.composer.audit.list).
     tags:
     - tag: Application
       value: TYPO3

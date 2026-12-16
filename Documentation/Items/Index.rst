@@ -169,6 +169,8 @@ HOME or COMPOSER_HOME environment variable must be set …``. A failed check mus
 read as a clean result.
 
 
+.. _items_getpackagistoutdated:
+
 GetPackagistOutdated
 ====================
 
