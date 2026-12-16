@@ -27,3 +27,6 @@ program.php =
 
 # cat=basic/enable; type=string; label=Path to composer:Empty: detected automatically (vendor/composer/composer, composer.phar in the project root, ~/bin/composer, /usr/local/bin/composer, /usr/bin/composer).
 program.composer =
+
+# cat=basic/enable; type=string; label=Packagist repository URL:Used by GetPackagistOutdated. Empty: https://repo.packagist.org. Set it to use a mirror.
+packagist.repositoryUrl =
