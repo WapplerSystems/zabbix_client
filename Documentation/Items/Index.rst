@@ -168,6 +168,8 @@ If the installation does not provide the composer runtime API, the operation ret
 ``{"status": false, "value": "Composer runtime API not available"}``.
 
 
+.. _items_getpackagistoutdated:
+
 GetPackagistOutdated
 ====================
 
