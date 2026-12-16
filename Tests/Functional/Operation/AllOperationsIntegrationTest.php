@@ -47,7 +47,7 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
     }
 
     /**
-     * Operations that shell out to composer or to the image processor. Whether they can succeed
+     * Operations that shell out to composer or to the image processor, or need Packagist. Whether they can succeed
      * depends on the environment - the functional test instance is a throwaway directory without a
      * composer.json - so they are only required not to blow up.
      */
@@ -57,6 +57,8 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
             'GetComposerAudit' => ['GetComposerAudit', []],
             'GetComposerOutdated' => ['GetComposerOutdated', []],
             'GetComposerVersion' => ['GetComposerVersion', []],
+            // needs Packagist; the extension scope keeps it to a few requests
+            'GetPackagistOutdated' => ['GetPackagistOutdated', ['scope' => 'extensions']],
             // depends on ImageMagick/GraphicsMagick, Ghostscript and their PDF policy
             'HasPdfPreviewSupport' => ['HasPdfPreviewSupport', []],
         ];
@@ -172,6 +174,7 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
             'GetComposerOutdated',
             'GetComposerVersion',
             'HasPdfPreviewSupport',
+            'GetPackagistOutdated',
         ];
 
         foreach ($expectedOperations as $operationName) {

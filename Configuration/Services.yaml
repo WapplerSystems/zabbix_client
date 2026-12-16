@@ -10,3 +10,12 @@ services:
   WapplerSystems\ZabbixClient\OperationManager:
     arguments:
       $operations: !tagged_locator { tag: 'zabbix_client.operation', index_by: 'identifier' }
+
+  cache.zabbixclient_packagist:
+    class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
+    factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
+    arguments: ['zabbixclient_packagist']
+
+  WapplerSystems\ZabbixClient\Service\PackagistClient:
+    arguments:
+      $cache: '@cache.zabbixclient_packagist'
