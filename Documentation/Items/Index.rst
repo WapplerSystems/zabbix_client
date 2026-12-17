@@ -262,8 +262,10 @@ Result
 abandoned flag. ``notOnPackagist`` are private or path packages that cannot be checked,
 ``failed`` are packages whose metadata could not be fetched; they count as unchecked,
 never as current, and ``failedCount`` counts them so that a monitoring system can alert
-on an incomplete result. When no package at all could be fetched, the operation returns
-``status: false``.
+on an incomplete result. If Packagist answers none of the first eight requests, or the
+requests take longer than 30 seconds in total, the remaining packages are not requested and
+are listed in ``failed`` as well, so the operation stays within the item timeout. When no
+package at all could be fetched, the operation returns ``status: false``.
 
 Vulnerabilities are not checked by this operation: the template
 ``TYPO3 Composer Security`` matches the result of ``GetComposerPackages`` against the

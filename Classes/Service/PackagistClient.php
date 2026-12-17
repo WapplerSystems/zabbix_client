@@ -24,6 +24,11 @@ final class PackagistClient
     private const CONCURRENCY = 8;
     private const TIMEOUT = 15;
     private const CONNECT_TIMEOUT = 5;
+    /**
+     * Seconds after which no further request is started. Requests already running may still take
+     * up to TIMEOUT, so a whole call stays below the 60 s item timeout of the Zabbix template.
+     */
+    private const TIME_BUDGET = 30;
 
     public function __construct(
         private readonly GuzzleClientFactory $clientFactory,
@@ -58,8 +63,20 @@ final class PackagistClient
         }
 
         $client = $this->clientFactory->getClient();
-        $requests = function () use ($client, $pending): \Generator {
+        $deadline = hrtime(true) + self::TIME_BUDGET * 1_000_000_000;
+        $succeeded = 0;
+        $requests = function () use ($client, $pending, $deadline, &$succeeded, &$result): \Generator {
             foreach ($pending as $name) {
+                // Packagist did not answer a single request of the first round: it is unreachable
+                // (often a firewall that drops the packets), so do not wait for each package again.
+                if ($succeeded === 0 && count($result['failed']) >= self::CONCURRENCY) {
+                    $result['failed'][$name] = 'Skipped, Packagist did not answer the first ' . self::CONCURRENCY . ' requests';
+                    continue;
+                }
+                if (hrtime(true) > $deadline) {
+                    $result['failed'][$name] = 'Skipped, the time budget of ' . self::TIME_BUDGET . ' s for Packagist requests is used up';
+                    continue;
+                }
                 yield $name => fn(): PromiseInterface => $client->getAsync($this->metadataUrl($name), [
                     'http_errors' => false,
                     'timeout' => self::TIMEOUT,
@@ -67,13 +84,14 @@ final class PackagistClient
                 ]);
             }
         };
-        $settle = function (mixed $outcome, string $name) use (&$result): void {
+        $settle = function (mixed $outcome, string $name) use (&$result, &$succeeded): void {
             try {
                 $entry = $this->toCacheEntry($name, $outcome);
             } catch (PackagistRequestException $exception) {
                 $result['failed'][$name] = $exception->getMessage();
                 return;
             }
+            $succeeded++;
             $this->cache->set($this->cacheIdentifier($name), $entry, [], self::CACHE_LIFETIME);
             $this->addToResult($result, $name, $entry);
         };
