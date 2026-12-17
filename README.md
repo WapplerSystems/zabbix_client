@@ -19,7 +19,7 @@ Templates for Zabbix 7.x, exported from a production Zabbix:
 
 * [typo3.yaml](Resources/Private/ZabbixTemplate/zabbix-7/typo3.yaml) – general TYPO3 template
   ([download](https://raw.githubusercontent.com/WapplerSystems/zabbix_client/release/v14/Resources/Private/ZabbixTemplate/zabbix-7/typo3.yaml))
-* [composer-security.yaml](Resources/Private/ZabbixTemplate/zabbix-7/composer-security.yaml) – known vulnerabilities via OSV
+* [composer-security.yaml](Resources/Private/ZabbixTemplate/zabbix-7/composer-security.yaml) – known vulnerabilities via Packagist and OSV
   ([download](https://raw.githubusercontent.com/WapplerSystems/zabbix_client/release/v14/Resources/Private/ZabbixTemplate/zabbix-7/composer-security.yaml))
 * [composer-updates.yaml](Resources/Private/ZabbixTemplate/zabbix-7/composer-updates.yaml) – outdated packages via Packagist
   ([download](https://raw.githubusercontent.com/WapplerSystems/zabbix_client/release/v14/Resources/Private/ZabbixTemplate/zabbix-7/composer-updates.yaml))

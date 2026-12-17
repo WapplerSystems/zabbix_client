@@ -53,12 +53,16 @@ How it works
 
 #. The item ``typo3.composer.packages`` fetches the inventory from
    :ref:`GetComposerPackages <items_getcomposerpackages>` once per hour.
-#. The dependent item ``typo3.composer.audit`` runs a JavaScript step that sends the
-   inventory to the OSV API. OSV performs the version matching and answers with the
-   GitHub advisory ids that apply to exactly these versions.
-#. The same step asks the Packagist advisory API for the affected packages and enriches
-   every hit with CVE id, severity, title and link. Both sides are joined on the GitHub
-   advisory id.
+#. The dependent item ``typo3.composer.audit`` runs a JavaScript step that asks the
+   Packagist advisory API for all packages of the inventory. That is the database
+   ``composer audit`` uses: besides the GitHub advisory database it holds the advisories
+   from ``FriendsOfPHP/security-advisories`` and those published only in a package's own
+   GitHub repository. The step matches their ``affectedVersions`` against the installed
+   versions; every hit carries CVE id, severity, title and link.
+#. The same step sends the inventory to the OSV API, which matches the versions itself,
+   and adds the OSV findings Packagist does not know. They are joined on the GitHub
+   advisory id and the CVE. OSV answers with ids only, so these findings have the
+   severity ``unknown``.
 #. Dependent items split the result into counters per severity plus a readable list in
    ``typo3.composer.audit.list``. The triggers work on the counters.
 #. Further counters separate findings in TYPO3 extensions
@@ -80,10 +84,8 @@ Requirements
 ------------
 
 The Zabbix server or proxy needs outgoing HTTPS to ``api.osv.dev`` and
-``packagist.org``. Package names and versions of the monitored sites are transmitted in
-the process. Where that is not acceptable, OSV also publishes its Packagist data as a
-downloadable archive, which allows a local mirror and a matching script on the Zabbix
-server instead — at the price of implementing the version comparison yourself.
+``packagist.org``. Package names and versions of the monitored sites are transmitted to
+OSV in the process; Packagist only receives the package names.
 
 Packages from private repositories are unknown to both services. They produce no hit,
 but they are not covered either.
@@ -115,7 +117,7 @@ HTTPS to ``repo.packagist.org`` there, but no composer binary.
 Accepting a finding
 -------------------
 
-``{$TYPO3_AUDIT_IGNORE}`` takes a comma separated list of CVE or GHSA ids that should be
+``{$TYPO3_AUDIT_IGNORE}`` takes a comma separated list of CVE, GHSA or PKSA ids that should be
 ignored, for instance for a vulnerability in a transitive dependency that is not
 reachable in the installation.
 

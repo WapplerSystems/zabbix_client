@@ -16,7 +16,7 @@ zabbix_export:
 
       The TYPO3 core is left out, HasSecurityUpdate of the TYPO3 template covers it; set {$TYPO3_AUDIT_INCLUDE_CORE} to 1 to include it. Findings are counted separately for TYPO3 extensions and other packages, and a finding whose fix is only released in a newer major is reported on its own.
 
-      How it works: the extension only delivers the package inventory. OSV performs the version matching, the Packagist advisory API supplies CVE id, severity, title and link. Both are joined on the GitHub advisory id, which keeps the check at two HTTP requests per run - JavaScript preprocessing in Zabbix is limited to 10 seconds.
+      How it works: the extension only delivers the package inventory. The Packagist advisory API - the database composer audit uses - supplies the advisories with CVE id, severity, title, link and affected versions, which are matched against the installed versions. OSV adds the findings Packagist does not know; both are joined on the GitHub advisory id and the CVE. That keeps the check at two HTTP requests per run - JavaScript preprocessing in Zabbix is limited to 10 seconds.
     groups:
     - name: Templates/Applications
     items:
@@ -91,7 +91,7 @@ zabbix_export:
       history: 7d
       trends: '0'
       value_type: TEXT
-      description: Matches the inventory against OSV (version matching) and enriches the hits from the Packagist advisory API (CVE, severity, title, link). Needs outgoing HTTPS from the Zabbix server or proxy.
+      description: Matches the inventory against the Packagist advisory API, the database composer audit uses (CVE, severity, title, link, affected versions), and adds the OSV findings Packagist does not know. Needs outgoing HTTPS from the Zabbix server or proxy.
       preprocessing:
       - type: JAVASCRIPT
         parameters:
@@ -120,44 +120,88 @@ zabbix_export:
               return 0;
           }
 
-          // Whether the release closing the advisory for the installed version is in the installed
-          // major. affectedVersions looks like ">=3.0.0,<3.2.5|>=4.0.0,<4.1.2". Returns "in major",
-          // "major upgrade" (the fix is in a later major), "no fix" or "unknown" (no usable range).
-          function fix(affected, version) {
-              if (!affected) {
-                  return 'unknown';
+          // Parses one range of an affectedVersions constraint. Packagist uses ">=3.0.0,<3.2.5",
+          // "<=1.4.2", "*" and hyphen ranges like "11.0.0 - 11.5.50", which include both ends.
+          // Returns null for an empty or unparsable range.
+          function range(text) {
+              var r = {lower: null, lowerIncl: true, upper: null, upperIncl: false, hyphen: false};
+              var h = /^\s*v?([0-9][^\s,]*)\s+-\s+v?([0-9][^\s,]*)\s*$/.exec(text);
+              if (h) {
+                  r.lower = h[1];
+                  r.hyphen = true;
+                  var up = h[2].split('.');
+                  if (up.length < 3) {
+                      // A partial upper end covers the whole line: "1.0 - 1.4" means "<1.5".
+                      up[up.length - 1] = String((parseInt(up[up.length - 1], 10) || 0) + 1);
+                      r.upper = up.join('.');
+                  } else {
+                      r.upper = h[2];
+                      r.upperIncl = true;
+                  }
+                  return r;
               }
-              var ranges = String(affected).split('|');
+              if (/^\s*\*\s*$/.test(text)) {
+                  return r;
+              }
+              var parts = String(text).split(','), used = false;
+              for (var c = 0; c < parts.length; c++) {
+                  var m = /^\s*(>=|>|<=|<|==|=)?\s*v?([0-9]\S*)\s*$/.exec(parts[c]);
+                  if (!m) {
+                      if (/\S/.test(parts[c])) {
+                          return null;
+                      }
+                      continue;
+                  }
+                  used = true;
+                  if (m[1] === '<' || m[1] === '<=') {
+                      r.upper = m[2];
+                      r.upperIncl = m[1] === '<=';
+                  } else if (m[1] === '>=' || m[1] === '>') {
+                      r.lower = m[2];
+                      r.lowerIncl = m[1] === '>=';
+                  } else {
+                      r.lower = r.upper = m[2];
+                      r.upperIncl = true;
+                  }
+              }
+              return used ? r : null;
+          }
+
+          // The range of affectedVersions ("range|range|...") that contains the version, or null.
+          function hit(affected, version) {
+              var ranges = String(affected || '').split('|');
               for (var k = 0; k < ranges.length; k++) {
-                  var lower = null, upper = null, upperIncl = false, parts = ranges[k].split(',');
-                  for (var c = 0; c < parts.length; c++) {
-                      var m = /^\s*(>=|>|<=|<|==|=)?\s*v?([0-9]\S*)\s*$/.exec(parts[c]);
-                      if (!m) {
+                  var r = range(ranges[k]);
+                  if (r === null) {
+                      continue;
+                  }
+                  if (r.lower !== null) {
+                      var c = compare(version, r.lower);
+                      if (c < 0 || (c === 0 && !r.lowerIncl)) {
                           continue;
                       }
-                      if (m[1] === '<' || m[1] === '<=') {
-                          upper = m[2];
-                          upperIncl = m[1] === '<=';
-                      } else if (m[1] === '>=' || m[1] === '>') {
-                          lower = m[2];
-                      } else {
-                          lower = upper = m[2];
-                          upperIncl = true;
+                  }
+                  if (r.upper !== null) {
+                      var d = compare(version, r.upper);
+                      if (d > 0 || (d === 0 && !r.upperIncl)) {
+                          continue;
                       }
                   }
-                  if (lower !== null && compare(version, lower) < 0) {
-                      continue;
-                  }
-                  if (upper !== null && (upperIncl ? compare(version, upper) > 0 : compare(version, upper) >= 0)) {
-                      continue;
-                  }
-                  if (upper === null || upperIncl) {
-                      // An open or inclusive upper bound means no fixed release is known.
-                      return 'no fix';
-                  }
-                  return line(upper) === line(version) ? 'in major' : 'major upgrade';
+                  return r;
               }
-              return 'unknown';
+              return null;
+          }
+
+          // Where the release closing the advisory is, relative to the installed major: "in major",
+          // "major upgrade" (the fix is in a later major) or "no fix".
+          function fix(r, version) {
+              if (r.upper === null || (r.upperIncl && !r.hyphen)) {
+                  // No upper bound, or "<=", which advisory databases use when no patched release exists.
+                  return 'no fix';
+              }
+              // "<x" names the fixed release. The end of a hyphen range is the last affected
+              // release; the fix follows it in the same line.
+              return line(r.upper) === line(version) ? 'in major' : 'major upgrade';
           }
 
           try {
@@ -188,7 +232,78 @@ zabbix_export:
                   }
               }
 
-              // Step 1: OSV matches the installed versions against its database.
+              var reported = {};
+              var add = function (name, ids, sev, fixed, title, url) {
+                  // ids: the finding's own id first, then its CVE and further aliases.
+                  var key = name + ' ' + ids[1];
+                  if (reported[key] === true) {
+                      return;
+                  }
+                  reported[key] = true;
+                  for (var g = 0; g < ids.length; g++) {
+                      if (ids[g] && ignore[String(ids[g]).toUpperCase()] === true) {
+                          return;
+                      }
+                  }
+                  sev = sev ? String(sev).toLowerCase() : 'unknown';
+                  if (rank[sev] === undefined) {
+                      sev = 'unknown';
+                  }
+                  var kind = types[name] === 'typo3-cms-extension' ? 'extension' : 'other';
+                  out.bySeverity[sev]++;
+                  out.byKind[kind]++;
+                  out.majorUpgrade += fixed === 'major upgrade' ? 1 : 0;
+                  out.count++;
+                  if (out.vulns.length < 100) {
+                      out.vulns.push({pkg: name, ver: pkgs[name], id: ids[0], cve: ids[1], sev: sev, kind: kind, fix: fixed, title: title || '', url: url});
+                  }
+              };
+
+              // Step 1: the Packagist advisory API, the database "composer audit" uses. It also holds
+              // advisories that exist only in FriendsOfPHP/security-advisories or in a package's own
+              // GitHub repository. Its affectedVersions are matched against the installed versions here.
+              var form = [];
+              for (var a = 0; a < names.length; a++) {
+                  form.push('packages[]=' + encodeURIComponent(names[a]));
+              }
+              var advReq = new HttpRequest();
+              advReq.addHeader('Content-Type: application/x-www-form-urlencoded');
+              var advBody = advReq.post('{$TYPO3_AUDIT_PACKAGIST_URL}', form.join('&'));
+              if (advReq.getStatus() !== 200) {
+                  throw 'Packagist returned HTTP ' + advReq.getStatus();
+              }
+              var advisories = JSON.parse(advBody).advisories || {};
+
+              var known = {};
+              for (var p = 0; p < names.length; p++) {
+                  var name = names[p];
+                  var list = advisories[name] || [];
+                  known[name] = {};
+                  for (var l = 0; l < list.length; l++) {
+                      var adv = list[l];
+                      var ghsa = null;
+                      var sources = adv.sources || [];
+                      for (var s = 0; s < sources.length; s++) {
+                          if (/^GHSA-/i.test(String(sources[s].remoteId))) {
+                              ghsa = ghsa || sources[s].remoteId;
+                              known[name][String(sources[s].remoteId).toUpperCase()] = true;
+                          }
+                      }
+                      if (adv.cve) {
+                          known[name][String(adv.cve).toUpperCase()] = true;
+                      }
+                      var r = hit(adv.affectedVersions, pkgs[name]);
+                      if (r === null) {
+                          continue;
+                      }
+                      var id = ghsa || adv.advisoryId;
+                      add(name, [id, adv.cve || id, adv.advisoryId], adv.severity, fix(r, pkgs[name]), adv.title,
+                          adv.link || 'https://packagist.org/security-advisories/' + adv.advisoryId);
+                  }
+              }
+
+              // Step 2: OSV adds what Packagist does not know. OSV matches the versions itself and
+              // answers with ids only, so its findings carry no severity, title or fix information.
               var queries = [];
               for (var i = 0; i < names.length; i++) {
                   queries.push({'package': {name: names[i], ecosystem: 'Packagist'}, version: pkgs[names[i]]});
@@ -200,81 +315,12 @@ zabbix_export:
                   throw 'OSV returned HTTP ' + osvReq.getStatus();
               }
               var results = JSON.parse(osvBody).results || [];
-
-              var affected = [];
-              var idsByPkg = {};
-              for (var r = 0; r < results.length && r < names.length; r++) {
-                  var vulns = results[r] ? results[r].vulns : null;
-                  if (vulns && vulns.length) {
-                      var ids = [];
-                      for (var w = 0; w < vulns.length; w++) {
-                          ids.push(vulns[w].id);
-                      }
-                      idsByPkg[names[r]] = ids;
-                      affected.push(names[r]);
-                  }
-              }
-              if (affected.length === 0) {
-                  return JSON.stringify(out);
-              }
-
-              // Step 2: Packagist supplies CVE, severity, title and link for the affected packages.
-              // Both sides share the GitHub advisory id, so one request is enough to enrich all hits.
-              var form = [];
-              for (var a = 0; a < affected.length; a++) {
-                  form.push('packages[]=' + encodeURIComponent(affected[a]));
-              }
-              var advReq = new HttpRequest();
-              advReq.addHeader('Content-Type: application/x-www-form-urlencoded');
-              var advBody = advReq.post('{$TYPO3_AUDIT_PACKAGIST_URL}', form.join('&'));
-              if (advReq.getStatus() !== 200) {
-                  throw 'Packagist returned HTTP ' + advReq.getStatus();
-              }
-              var advisories = JSON.parse(advBody).advisories || {};
-
-              for (var p = 0; p < affected.length; p++) {
-                  var name = affected[p];
-                  var byGhsa = {};
-                  var list = advisories[name] || [];
-                  for (var l = 0; l < list.length; l++) {
-                      var sources = list[l].sources || [];
-                      for (var s = 0; s < sources.length; s++) {
-                          if (sources[s].name === 'GitHub') {
-                              byGhsa[sources[s].remoteId] = list[l];
-                          }
-                      }
-                  }
-
-                  var own = idsByPkg[name];
-                  for (var m = 0; m < own.length; m++) {
-                      var id = own[m];
-                      var adv = byGhsa[id];
-                      var cve = (adv && adv.cve) ? adv.cve : id;
-                      if (ignore[cve.toUpperCase()] === true || ignore[id.toUpperCase()] === true) {
-                          continue;
-                      }
-                      var sev = (adv && adv.severity) ? String(adv.severity).toLowerCase() : 'unknown';
-                      if (rank[sev] === undefined) {
-                          sev = 'unknown';
-                      }
-                      var kind = types[name] === 'typo3-cms-extension' ? 'extension' : 'other';
-                      var fixed = fix(adv ? adv.affectedVersions : null, pkgs[name]);
-                      out.bySeverity[sev]++;
-                      out.byKind[kind]++;
-                      out.majorUpgrade += fixed === 'major upgrade' ? 1 : 0;
-                      out.count++;
-                      if (out.vulns.length < 100) {
-                          out.vulns.push({
-                              pkg: name,
-                              ver: pkgs[name],
-                              id: id,
-                              cve: cve,
-                              sev: sev,
-                              kind: kind,
-                              fix: fixed,
-                              title: (adv && adv.title) ? adv.title : '',
-                              url: (adv && adv.link) ? adv.link : 'https://osv.dev/vulnerability/' + id
-                          });
+              for (var q = 0; q < results.length && q < names.length; q++) {
+                  var vulns = results[q] ? results[q].vulns : null;
+                  for (var w = 0; vulns && w < vulns.length; w++) {
+                      var osvId = String(vulns[w].id);
+                      if (known[names[q]][osvId.toUpperCase()] !== true) {
+                          add(names[q], [osvId, osvId], null, 'unknown', '', 'https://osv.dev/vulnerability/' + osvId);
                       }
                   }
               }
@@ -506,7 +552,7 @@ zabbix_export:
       description: 1 = also audit the TYPO3 core packages. They are left out because HasSecurityUpdate of the TYPO3 template reports them.
     - macro: '{$TYPO3_AUDIT_IGNORE}'
       value: ''
-      description: Comma separated CVE or GHSA ids to suppress (accepted risk).
+      description: Comma separated CVE, GHSA or PKSA ids to suppress (accepted risk).
     - macro: '{$TYPO3_AUDIT_OSV_URL}'
       value: https://api.osv.dev/v1/querybatch
     - macro: '{$TYPO3_AUDIT_PACKAGIST_URL}'
