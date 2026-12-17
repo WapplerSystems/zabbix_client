@@ -55,4 +55,4 @@ jobs:
         run: composer global require typo3/tailor --prefer-dist --no-progress
 
       - name: Publish to TER
-        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${{ env.comment }}" "$VERSION"
+        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "$comment" "$VERSION"
