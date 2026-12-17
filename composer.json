@@ -18,7 +18,8 @@
     },
     "require": {
         "php": "^8.2",
-        "typo3/cms-core": "^14.0"
+        "typo3/cms-core": "^14.0",
+        "composer/semver": "^3.4"
     },
     "require-dev": {
         "typo3/testing-framework": "^9.0",

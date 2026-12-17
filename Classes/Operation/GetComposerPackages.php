@@ -36,6 +36,7 @@ class GetComposerPackages implements IOperation, SingletonInterface
         $raw = InstalledVersions::getAllRawData();
         $rootName = '';
         $packages = [];
+        $packageTypes = [];
         $unresolved = [];
 
         foreach ($raw as $installed) {
@@ -68,15 +69,18 @@ class GetComposerPackages implements IOperation, SingletonInterface
                 }
 
                 $packages[$name] = $version;
+                $packageTypes[$name] = (string)($package['type'] ?? '');
             }
         }
 
         ksort($packages);
+        ksort($packageTypes);
         ksort($unresolved);
 
         return new OperationResult(true, [
             'count' => count($packages),
             'packages' => $packages,
+            'types' => $packageTypes,
             'unresolved' => $unresolved,
             'root' => $rootName,
             'generated' => time(),

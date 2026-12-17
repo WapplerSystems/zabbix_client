@@ -1,0 +1,702 @@
+{
+    "zabbix_export": {
+        "version": "7.0",
+        "template_groups": [
+            {
+                "uuid": "a526ceba17135b5ca1f1e76f714d9dd5",
+                "name": "Templates/Applications"
+            }
+        ],
+        "templates": [
+            {
+                "uuid": "fa77e92843804d3a9127154f64e5912d",
+                "template": "TYPO3 Composer Updates",
+                "name": "TYPO3 Composer Updates",
+                "description": "Reports outdated composer packages of a TYPO3 installation, separately for TYPO3 extensions and other packages. The TYPO3 core is left out; HasUpdate of the TYPO3 template covers it.\n\nRequires EXT:zabbix_client with the GetPackagistOutdated operation and outgoing HTTPS from the TYPO3 server to repo.packagist.org. No composer binary is needed on the server.\n\nUpdates count within the installed major only: extensions often maintain several majors for the same TYPO3 version, so a newer major alone is no update. A major without a release for {$TYPO3_PACKAGIST_STALE_DAYS} days while a newer major exists is reported as probably unmaintained.\n\nAdd this template in addition to the general TYPO3 template and set {$TYPO3_CLIENT_KEY} on the host. Vulnerabilities are reported by the template TYPO3 Composer Security.",
+                "groups": [
+                    {
+                        "name": "Templates/Applications"
+                    }
+                ],
+                "items": [
+                    {
+                        "uuid": "de606e278cb7437f98c5bf7a2a6855bb",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions",
+                        "type": "HTTP_AGENT",
+                        "key": "typo3.packagist.outdated[extensions]",
+                        "delay": "6h",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "TEXT",
+                        "description": "Result of the GetPackagistOutdated operation of EXT:zabbix_client for TYPO3 extensions. Holds the error message as plain text when the operation failed.",
+                        "preprocessing": [
+                            {
+                                "type": "JAVASCRIPT",
+                                "parameters": [
+                                    "var d = JSON.parse(value);\nreturn typeof d.value === 'string' ? JSON.stringify({error: d.value}) : JSON.stringify(d.value);"
+                                ]
+                            }
+                        ],
+                        "timeout": "60s",
+                        "url": "https://{HOST.HOST}/zabbixclient/",
+                        "query_fields": [
+                            {
+                                "name": "operation",
+                                "value": "GetPackagistOutdated"
+                            },
+                            {
+                                "name": "scope",
+                                "value": "extensions"
+                            },
+                            {
+                                "name": "staleDays",
+                                "value": "{$TYPO3_PACKAGIST_STALE_DAYS}"
+                            }
+                        ],
+                        "posts": "key={$TYPO3_CLIENT_KEY}",
+                        "follow_redirects": "NO",
+                        "request_method": "POST",
+                        "verify_peer": "YES",
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "f074e702b7644e17b91c9ead035d6072",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions outdated",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.count[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages with a newer release in their installed major. A newer major alone does not count.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.outdatedCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "0f3d790855674780aeea59802643500e",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions stale major",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.stale[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages whose installed major had no release for {$TYPO3_PACKAGIST_STALE_DAYS} days while a newer major exists.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.staleMajorCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "89e4b5cdaa11406c935e80ba2f34e484",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions abandoned",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.abandoned[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages marked as abandoned on Packagist.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.abandonedCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "2ccd8d70c0634a99a8696f3e55314075",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions not fetched",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.failed[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages whose release data could not be fetched from Packagist. They are left out of the other counters.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.failedCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "5f85b1cabdb04fb190001b46c3e161fb",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions newer major available",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.newer_major[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages with a newer major. Information only, no trigger.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.newerMajorCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "e431e70bb73c4648bd94d0f594eb1cf9",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions list",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.list[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "TEXT",
+                        "description": "One line per reported package.",
+                        "preprocessing": [
+                            {
+                                "type": "JAVASCRIPT",
+                                "parameters": [
+                                    "var d = JSON.parse(value);\nif (d.error !== undefined) {\n    throw d.error;\n}\nvar lines = [];\nvar list = d.packages || [];\nfor (var i = 0; i < list.length; i++) {\n    var p = list[i], notes = [];\n    if (p.level) {\n        notes.push(p.level + ' update to ' + p.latestInMajor);\n    }\n    if (p.staleMajor) {\n        notes.push('major without release since ' + new Date(p.lastReleaseInMajor * 1000).toISOString().substring(0, 10));\n    }\n    if (p.abandoned) {\n        notes.push('abandoned' + (p.replacement ? ', use ' + p.replacement : ''));\n    }\n    if (p.newerMajor) {\n        notes.push('newer major ' + p.newerMajor);\n    }\n    lines.push(p.package + ' ' + p.version + ': ' + notes.join(', '));\n}\nvar unchecked = (d.notOnPackagist || []).concat(Object.keys(d.failed || {}));\nif (unchecked.length) {\n    lines.push('not checked: ' + unchecked.join(', '));\n}\nreturn lines.join('\\n');"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "78ed4d4068a24aff963685dd8664b496",
+                        "name": "TYPO3 Packagist updates: TYPO3 extensions error",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.error[extensions]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "TEXT",
+                        "description": "Empty while the check works.",
+                        "preprocessing": [
+                            {
+                                "type": "JAVASCRIPT",
+                                "parameters": [
+                                    "var d = JSON.parse(value);\nreturn d.error !== undefined ? String(d.error) : '';"
+                                ]
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[extensions]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "bf4cfa31986549d2bdcd2986d2dd897a",
+                        "name": "TYPO3 Packagist updates: other packages",
+                        "type": "HTTP_AGENT",
+                        "key": "typo3.packagist.outdated[other]",
+                        "delay": "6h",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "TEXT",
+                        "description": "Result of the GetPackagistOutdated operation of EXT:zabbix_client for other packages. Holds the error message as plain text when the operation failed.",
+                        "preprocessing": [
+                            {
+                                "type": "JAVASCRIPT",
+                                "parameters": [
+                                    "var d = JSON.parse(value);\nreturn typeof d.value === 'string' ? JSON.stringify({error: d.value}) : JSON.stringify(d.value);"
+                                ]
+                            }
+                        ],
+                        "timeout": "60s",
+                        "url": "https://{HOST.HOST}/zabbixclient/",
+                        "query_fields": [
+                            {
+                                "name": "operation",
+                                "value": "GetPackagistOutdated"
+                            },
+                            {
+                                "name": "scope",
+                                "value": "other"
+                            },
+                            {
+                                "name": "staleDays",
+                                "value": "{$TYPO3_PACKAGIST_STALE_DAYS}"
+                            }
+                        ],
+                        "posts": "key={$TYPO3_CLIENT_KEY}",
+                        "follow_redirects": "NO",
+                        "request_method": "POST",
+                        "verify_peer": "YES",
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "dd8fdb14d3704d36a3832f5d114fd0ff",
+                        "name": "TYPO3 Packagist updates: other packages outdated",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.count[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages with a newer release in their installed major. A newer major alone does not count.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.outdatedCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "ea24354763c1413db37d57ddca1814e4",
+                        "name": "TYPO3 Packagist updates: other packages stale major",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.stale[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages whose installed major had no release for {$TYPO3_PACKAGIST_STALE_DAYS} days while a newer major exists.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.staleMajorCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "98404a30fce747c480eafeef78f0c963",
+                        "name": "TYPO3 Packagist updates: other packages abandoned",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.abandoned[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages marked as abandoned on Packagist.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.abandonedCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "f7effdcc6598463e8500adb5b04a2012",
+                        "name": "TYPO3 Packagist updates: other packages not fetched",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.failed[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages whose release data could not be fetched from Packagist. They are left out of the other counters.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.failedCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "952f3310114947078cbcec91bfa162fe",
+                        "name": "TYPO3 Packagist updates: other packages newer major available",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.newer_major[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "UNSIGNED",
+                        "description": "Packages with a newer major. Information only, no trigger.",
+                        "preprocessing": [
+                            {
+                                "type": "JSONPATH",
+                                "parameters": [
+                                    "$.newerMajorCount"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "4b0ea533f3e24be89c19fb89d57259d0",
+                        "name": "TYPO3 Packagist updates: other packages list",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.list[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "TEXT",
+                        "description": "One line per reported package.",
+                        "preprocessing": [
+                            {
+                                "type": "JAVASCRIPT",
+                                "parameters": [
+                                    "var d = JSON.parse(value);\nif (d.error !== undefined) {\n    throw d.error;\n}\nvar lines = [];\nvar list = d.packages || [];\nfor (var i = 0; i < list.length; i++) {\n    var p = list[i], notes = [];\n    if (p.level) {\n        notes.push(p.level + ' update to ' + p.latestInMajor);\n    }\n    if (p.staleMajor) {\n        notes.push('major without release since ' + new Date(p.lastReleaseInMajor * 1000).toISOString().substring(0, 10));\n    }\n    if (p.abandoned) {\n        notes.push('abandoned' + (p.replacement ? ', use ' + p.replacement : ''));\n    }\n    if (p.newerMajor) {\n        notes.push('newer major ' + p.newerMajor);\n    }\n    lines.push(p.package + ' ' + p.version + ': ' + notes.join(', '));\n}\nvar unchecked = (d.notOnPackagist || []).concat(Object.keys(d.failed || {}));\nif (unchecked.length) {\n    lines.push('not checked: ' + unchecked.join(', '));\n}\nreturn lines.join('\\n');"
+                                ],
+                                "error_handler": "DISCARD_VALUE"
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    },
+                    {
+                        "uuid": "be22a51b7f3a476e8b7d7a0d510ae169",
+                        "name": "TYPO3 Packagist updates: other packages error",
+                        "type": "DEPENDENT",
+                        "key": "typo3.packagist.error[other]",
+                        "delay": "0",
+                        "history": "7d",
+                        "trends": "0",
+                        "value_type": "TEXT",
+                        "description": "Empty while the check works.",
+                        "preprocessing": [
+                            {
+                                "type": "JAVASCRIPT",
+                                "parameters": [
+                                    "var d = JSON.parse(value);\nreturn d.error !== undefined ? String(d.error) : '';"
+                                ]
+                            }
+                        ],
+                        "master_item": {
+                            "key": "typo3.packagist.outdated[other]"
+                        },
+                        "tags": [
+                            {
+                                "tag": "Application",
+                                "value": "TYPO3"
+                            }
+                        ]
+                    }
+                ],
+                "macros": [
+                    {
+                        "macro": "{$TYPO3_CLIENT_KEY}",
+                        "value": "",
+                        "description": "apiKey from the zabbix_client extension configuration."
+                    },
+                    {
+                        "macro": "{$TYPO3_PACKAGIST_STALE_DAYS}",
+                        "value": "365",
+                        "description": "Days without a release after which a superseded major counts as no longer maintained."
+                    }
+                ]
+            }
+        ],
+        "triggers": [
+            {
+                "uuid": "1b32ed5b525c47bfa69ce8783762aa6b",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.count[extensions])>0",
+                "name": "TYPO3: {ITEM.VALUE} outdated TYPO3 extensions",
+                "event_name": "TYPO3: {ITEM.VALUE} outdated TYPO3 extensions on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "Updates within the installed major are available.\n\nThe packages are in item \"TYPO3 Packagist updates: TYPO3 extensions list\" (typo3.packagist.list[extensions]).",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "a92d60ee3a114de496523943ad2a2a3a",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.stale[extensions])>0",
+                "name": "TYPO3: {ITEM.VALUE} TYPO3 extensions on a major without releases",
+                "event_name": "TYPO3: {ITEM.VALUE} TYPO3 extensions on a major without releases on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "The installed major had no release for {$TYPO3_PACKAGIST_STALE_DAYS} days while a newer major exists. It is probably no longer maintained; plan the upgrade.\n\nThe packages are in item \"TYPO3 Packagist updates: TYPO3 extensions list\" (typo3.packagist.list[extensions]).",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "68dda9ba44f14a24a5a8c6a1bd973187",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.abandoned[extensions])>0",
+                "name": "TYPO3: {ITEM.VALUE} abandoned TYPO3 extensions",
+                "event_name": "TYPO3: {ITEM.VALUE} abandoned TYPO3 extensions on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "Packagist marks these packages as abandoned. The list names the replacement where the maintainer gave one.\n\nThe packages are in item \"TYPO3 Packagist updates: TYPO3 extensions list\" (typo3.packagist.list[extensions]).",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "613eb5930381435b9e9287977b747929",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.failed[extensions])>0",
+                "name": "TYPO3: {ITEM.VALUE} TYPO3 extensions could not be checked",
+                "event_name": "TYPO3: {ITEM.VALUE} TYPO3 extensions could not be checked on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "Packagist did not answer for these packages, so they are left out of the outdated, stale and abandoned counters. Those counters are incomplete until the check succeeds again.\n\nThe packages are in item \"TYPO3 Packagist updates: TYPO3 extensions list\" (typo3.packagist.list[extensions]) under \"not checked\".",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "8badfb35665d4e9ba6de6ef03b529725",
+                "expression": "length(last(/TYPO3 Composer Updates/typo3.packagist.error[extensions]))>0",
+                "name": "TYPO3: Packagist update check for TYPO3 extensions failed",
+                "event_name": "TYPO3: Packagist update check for TYPO3 extensions failed on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "The check did not run: {ITEM.VALUE}\n\nThe counters keep their last value while this is active, so they are stale, not clean. Usual cause: the TYPO3 server has no outgoing HTTPS to repo.packagist.org.",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "cd77c51c77fa49e18d4461f83d834e2b",
+                "expression": "nodata(/TYPO3 Composer Updates/typo3.packagist.count[extensions],13h)=1",
+                "name": "TYPO3: Packagist update check for TYPO3 extensions has no data",
+                "event_name": "TYPO3: Packagist update check for TYPO3 extensions has no data on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "No result for 13 hours. Check whether /zabbixclient/ is reachable, whether {$TYPO3_CLIENT_KEY} matches the apiKey, and whether the installed EXT:zabbix_client provides GetPackagistOutdated.",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "012c2289423f4a49a12d8d44c9b08083",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.count[other])>0",
+                "name": "TYPO3: {ITEM.VALUE} outdated other packages",
+                "event_name": "TYPO3: {ITEM.VALUE} outdated other packages on {HOST.HOST}",
+                "priority": "INFO",
+                "description": "Updates within the installed major are available.\n\nThe packages are in item \"TYPO3 Packagist updates: other packages list\" (typo3.packagist.list[other]).",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "8bf7dd3639484a28acc8cbd711b09e5a",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.stale[other])>0",
+                "name": "TYPO3: {ITEM.VALUE} other packages on a major without releases",
+                "event_name": "TYPO3: {ITEM.VALUE} other packages on a major without releases on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "The installed major had no release for {$TYPO3_PACKAGIST_STALE_DAYS} days while a newer major exists. It is probably no longer maintained; plan the upgrade.\n\nThe packages are in item \"TYPO3 Packagist updates: other packages list\" (typo3.packagist.list[other]).",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "49320ca01f144a719aba6996d7d1167a",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.abandoned[other])>0",
+                "name": "TYPO3: {ITEM.VALUE} abandoned other packages",
+                "event_name": "TYPO3: {ITEM.VALUE} abandoned other packages on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "Packagist marks these packages as abandoned. The list names the replacement where the maintainer gave one.\n\nThe packages are in item \"TYPO3 Packagist updates: other packages list\" (typo3.packagist.list[other]).",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "d5958a28cce64e4aa00b9981dd3c7530",
+                "expression": "last(/TYPO3 Composer Updates/typo3.packagist.failed[other])>0",
+                "name": "TYPO3: {ITEM.VALUE} other packages could not be checked",
+                "event_name": "TYPO3: {ITEM.VALUE} other packages could not be checked on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "Packagist did not answer for these packages, so they are left out of the outdated, stale and abandoned counters. Those counters are incomplete until the check succeeds again.\n\nThe packages are in item \"TYPO3 Packagist updates: other packages list\" (typo3.packagist.list[other]) under \"not checked\".",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "703cd17f0c994fb48bee4da25a8ed6c8",
+                "expression": "length(last(/TYPO3 Composer Updates/typo3.packagist.error[other]))>0",
+                "name": "TYPO3: Packagist update check for other packages failed",
+                "event_name": "TYPO3: Packagist update check for other packages failed on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "The check did not run: {ITEM.VALUE}\n\nThe counters keep their last value while this is active, so they are stale, not clean. Usual cause: the TYPO3 server has no outgoing HTTPS to repo.packagist.org.",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            },
+            {
+                "uuid": "c7b627096d20401498a6edf0e004a199",
+                "expression": "nodata(/TYPO3 Composer Updates/typo3.packagist.count[other],13h)=1",
+                "name": "TYPO3: Packagist update check for other packages has no data",
+                "event_name": "TYPO3: Packagist update check for other packages has no data on {HOST.HOST}",
+                "priority": "WARNING",
+                "description": "No result for 13 hours. Check whether /zabbixclient/ is reachable, whether {$TYPO3_CLIENT_KEY} matches the apiKey, and whether the installed EXT:zabbix_client provides GetPackagistOutdated.",
+                "tags": [
+                    {
+                        "tag": "Application",
+                        "value": "TYPO3"
+                    }
+                ]
+            }
+        ]
+    }
+}
