@@ -53,12 +53,12 @@ How it works
 
 #. The item ``typo3.composer.packages`` fetches the inventory from
    :ref:`GetComposerPackages <items_getcomposerpackages>` once per hour.
-#. The dependent item ``typo3.composer.audit`` runs a JavaScript step that sends the
-   inventory to the OSV API. OSV performs the version matching and answers with the
-   GitHub advisory ids that apply to exactly these versions.
-#. The same step asks the Packagist advisory API for the affected packages and enriches
-   every hit with CVE id, severity, title and link. Both sides are joined on the GitHub
-   advisory id.
+#. The dependent item ``typo3.composer.audit`` runs a JavaScript step that asks the
+   Packagist advisory API for all packages of the inventory. That is the database
+   ``composer audit`` uses. Every advisory carries CVE id, severity, title, link and the
+   affected version ranges, which the step matches against the installed versions.
+#. The same step sends the inventory to the OSV API and adds the advisories OSV reports
+   for these versions that Packagist does not have.
 #. Dependent items split the result into counters per severity plus a readable list in
    ``typo3.composer.audit.list``. The triggers work on the counters.
 #. Further counters separate findings in TYPO3 extensions
@@ -71,7 +71,7 @@ How it works
    ``no fix`` or ``unknown``. ``typo3.composer.audit.major_upgrade`` counts the second
    kind and has a trigger of its own.
 
-The check needs two HTTP requests per run and takes well under a second for a typical
+The check needs two HTTP requests per run and takes a few seconds for a typical
 installation. That is not an accident: JavaScript preprocessing in Zabbix is limited to
 ten seconds, which rules out asking the vulnerability database for each finding
 separately.
@@ -115,9 +115,9 @@ HTTPS to ``repo.packagist.org`` there, but no composer binary.
 Accepting a finding
 -------------------
 
-``{$TYPO3_AUDIT_IGNORE}`` takes a comma separated list of CVE or GHSA ids that should be
-ignored, for instance for a vulnerability in a transitive dependency that is not
-reachable in the installation.
+``{$TYPO3_AUDIT_IGNORE}`` takes a comma separated list of CVE, GHSA or Packagist (PKSA)
+ids that should be ignored, for instance for a vulnerability in a transitive dependency
+that is not reachable in the installation.
 
 When the check itself fails
 ---------------------------
