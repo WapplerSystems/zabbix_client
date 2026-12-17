@@ -97,9 +97,11 @@ class ComposerRunner
         }
 
         // Allow the PHP request to outlive the command; exec time is not counted on every
-        // platform, but on Windows and some SAPIs it is.
-        if ($this->isFunctionAvailable('set_time_limit')) {
-            @set_time_limit($timeout + 10);
+        // platform, but on Windows and some SAPIs it is. Only ever extend a limit: without one
+        // (CLI, max_execution_time = 0) setting it would impose a limit on the whole process.
+        $currentLimit = (int)ini_get('max_execution_time');
+        if ($currentLimit > 0 && $this->isFunctionAvailable('set_time_limit')) {
+            @set_time_limit(max($currentLimit, $timeout + 10));
         }
 
         fclose($pipes[0]);
