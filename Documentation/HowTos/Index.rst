@@ -61,6 +61,15 @@ How it works
    advisory id.
 #. Dependent items split the result into counters per severity plus a readable list in
    ``typo3.composer.audit.list``. The triggers work on the counters.
+#. Further counters separate findings in TYPO3 extensions
+   (``typo3.composer.audit.extensions``) from those in other packages
+   (``typo3.composer.audit.other``). The TYPO3 core is left out, because
+   ``HasSecurityUpdate`` of the TYPO3 template reports it; set
+   ``{$TYPO3_AUDIT_INCLUDE_CORE}`` to ``1`` to include it.
+#. Every finding is marked by where its fix is: ``in major`` (an update within the
+   installed major helps), ``major upgrade`` (the fixed release is in a later major),
+   ``no fix`` or ``unknown``. ``typo3.composer.audit.major_upgrade`` counts the second
+   kind and has a trigger of its own.
 
 The check needs two HTTP requests per run and takes well under a second for a typical
 installation. That is not an accident: JavaScript preprocessing in Zabbix is limited to
@@ -78,6 +87,30 @@ server instead — at the price of implementing the version comparison yourself.
 
 Packages from private repositories are unknown to both services. They produce no hit,
 but they are not covered either.
+
+
+.. _outdatedmonitoring:
+
+Monitoring outdated packages
+============================
+
+Import ``Resources/Private/ZabbixTemplate/zabbix-7/composer-updates.yaml``
+(`download <https://raw.githubusercontent.com/WapplerSystems/zabbix_client/release/v14/Resources/Private/ZabbixTemplate/zabbix-7/composer-updates.yaml>`__;
+the ``.json`` next to it has identical content) and assign
+:guilabel:`TYPO3 Composer Updates` to the host. It calls
+:ref:`GetPackagistOutdated <items_getpackagistoutdated>` every six hours, once for TYPO3
+extensions and once for other packages, and reports for each scope:
+
+*  updates within the installed major,
+*  majors without a release for ``{$TYPO3_PACKAGIST_STALE_DAYS}`` days (default 365)
+   while a newer major exists,
+*  packages marked as abandoned,
+*  newer majors, as information without a trigger,
+*  packages Packagist did not answer for, so that a partial outage is not taken for an
+   up-to-date installation.
+
+Unlike the vulnerability check, this one runs on the TYPO3 server: it needs outgoing
+HTTPS to ``repo.packagist.org`` there, but no composer binary.
 
 Accepting a finding
 -------------------

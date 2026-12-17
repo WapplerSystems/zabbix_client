@@ -138,6 +138,7 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
             'GetComposerAudit',
             'GetComposerOutdated',
             'GetComposerVersion',
+            'GetPackagistOutdated',
         ];
 
         foreach ($expectedOperations as $operationName) {
