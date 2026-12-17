@@ -143,15 +143,16 @@ zabbix_export:
               if (/^\s*\*\s*$/.test(text)) {
                   return r;
               }
-              var parts = String(text).split(','), used = false;
-              for (var c = 0; c < parts.length; c++) {
-                  var m = /^\s*(>=|>|<=|<|==|=)?\s*v?([0-9]\S*)\s*$/.exec(parts[c]);
-                  if (!m) {
-                      if (/\S/.test(parts[c])) {
-                          return null;
-                      }
-                      continue;
+              // Constraints are separated by commas, but Packagist has also served them run together
+              // (">=9.0.0<=9.5.19"), so the text is read constraint by constraint. Anything else, such
+              // as "~1.2", makes the range unusable instead of being read as a version.
+              text = String(text);
+              var re = /\s*(>=|>|<=|<|==|=)?\s*v?([0-9][^\s,<>=|]*)\s*,?/g, m, pos = 0, used = false;
+              while ((m = re.exec(text)) !== null) {
+                  if (m.index !== pos) {
+                      return null;
                   }
+                  pos = re.lastIndex;
                   used = true;
                   if (m[1] === '<' || m[1] === '<=') {
                       r.upper = m[2];
@@ -164,7 +165,7 @@ zabbix_export:
                       r.upperIncl = true;
                   }
               }
-              return used ? r : null;
+              return used && /^\s*$/.test(text.slice(pos)) ? r : null;
           }
 
           // The range of affectedVersions ("range|range|...") that contains the version, or null.
