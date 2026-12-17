@@ -20,7 +20,6 @@ final class PackagistClientTest extends FunctionalTestCase
 
     protected function setUp(): void
     {
-        $this->skipWithoutMock();
         $this->configurationToUseInTestInstance = [
             'EXTENSIONS' => [
                 'zabbix_client' => [
@@ -31,6 +30,8 @@ final class PackagistClientTest extends FunctionalTestCase
             ],
         ];
         parent::setUp();
+        // Skip only after parent::setUp(): tearDown() of the testing framework needs the instance.
+        $this->skipWithoutMock();
         $this->get(CacheManager::class)->getCache('zabbixclient_packagist')->flush();
         $this->resetMock();
     }
