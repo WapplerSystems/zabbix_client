@@ -4,7 +4,7 @@ zabbix_export:
   - uuid: a526ceba17135b5ca1f1e76f714d9dd5
     name: Templates/Applications
   templates:
-  - uuid: b085b12704e6588ea648d2a4497f3444
+  - uuid: aa11ccd0f4cd41cf910ab8bb6da745c0
     template: TYPO3 Composer Security
     name: TYPO3 Composer Security
     description: |-
@@ -20,7 +20,7 @@ zabbix_export:
     groups:
     - name: Templates/Applications
     items:
-    - uuid: 60cda3be4bf3591abffd26e49e89b5fb
+    - uuid: 6041c8f0e5ee49f9896663a7f9dd71bb
       name: TYPO3 composer packages
       type: HTTP_AGENT
       key: typo3.composer.packages
@@ -45,7 +45,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: b0f759031e975c4b914c0a5de3f94712
+    - uuid: 477bbb412a784d1ca6dbd0b4e8719423
       name: 'TYPO3 composer packages: checkable'
       type: DEPENDENT
       key: typo3.composer.packages.count
@@ -63,7 +63,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: f327f7f3fefc57bdb54df8e428e3bd5f
+    - uuid: dca45fbaf61a4b6db4999c1d9411b5a1
       name: 'TYPO3 composer packages: not checkable'
       type: DEPENDENT
       key: typo3.composer.packages.unresolved
@@ -83,7 +83,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: 2aee3fe89f7e50dd8323d184dd7cda66
+    - uuid: d5f7e833b3cb4fe38d19ed28e18867d3
       name: TYPO3 composer security audit
       type: DEPENDENT
       key: typo3.composer.audit
@@ -308,7 +308,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: cf48b8e7ca795a79a9ca469c2e38716e
+    - uuid: 8238bcb88e6b493ab27e6a9be5e017d2
       name: 'TYPO3 security: vulnerabilities total'
       type: DEPENDENT
       key: typo3.composer.audit.count
@@ -327,7 +327,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: 1dd3f49b8fd15a3092c82f774913dfa5
+    - uuid: 6344968994b1485f847f7347aab7ef57
       name: 'TYPO3 security: critical'
       type: DEPENDENT
       key: typo3.composer.audit.critical
@@ -346,7 +346,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: 6a8b7aa6d5d25cde9702dbb925e7a39c
+    - uuid: ba08ee3f658b42a486ed2704fc391baa
       name: 'TYPO3 security: high'
       type: DEPENDENT
       key: typo3.composer.audit.high
@@ -365,7 +365,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: d220f728300a5171814e4df6b31484c3
+    - uuid: 84e1ed82474940d29e0b6016f4e6776c
       name: 'TYPO3 security: medium'
       type: DEPENDENT
       key: typo3.composer.audit.medium
@@ -384,7 +384,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: 570c0901af485aaebdff2ac578dcf90c
+    - uuid: 49a635cf60124b3a98bdca1ea9ba5a83
       name: 'TYPO3 security: low'
       type: DEPENDENT
       key: typo3.composer.audit.low
@@ -403,7 +403,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: 0d87db4ef71e55f19d2d41473b21a95d
+    - uuid: 464b96c397734418bfbdc2c5aee80a2e
       name: 'TYPO3 security: findings'
       type: DEPENDENT
       key: typo3.composer.audit.list
@@ -422,7 +422,7 @@ zabbix_export:
       tags:
       - tag: Application
         value: TYPO3
-    - uuid: 3c626347bbb6558d9609831d954acfc6
+    - uuid: 192ebc1cbe82408ea8f2b785d4c103fb
       name: 'TYPO3 security: audit error'
       type: DEPENDENT
       key: typo3.composer.audit.error
@@ -512,7 +512,7 @@ zabbix_export:
     - macro: '{$TYPO3_AUDIT_PACKAGIST_URL}'
       value: https://packagist.org/api/security-advisories/
   triggers:
-  - uuid: ec88a91d77b05d569c3141929379f3dc
+  - uuid: 6ecf8675d4154b9d8f9d954cfc7c3106
     expression: last(/TYPO3 Composer Security/typo3.composer.audit.critical)>0
     name: 'TYPO3: {ITEM.VALUE} critical vulnerability(ies) in composer packages'
     event_name: 'TYPO3: {ITEM.VALUE} critical vulnerability(ies) in composer packages on {HOST.HOST}'
@@ -524,7 +524,7 @@ zabbix_export:
     tags:
     - tag: Application
       value: TYPO3
-  - uuid: a5784cfc41945eee8ca2efa99f5f09bc
+  - uuid: d73e47f92f4c47ee953b0890dd1c1a66
     expression: last(/TYPO3 Composer Security/typo3.composer.audit.high)>0
     name: 'TYPO3: {ITEM.VALUE} high vulnerability(ies) in composer packages'
     event_name: 'TYPO3: {ITEM.VALUE} high vulnerability(ies) in composer packages on {HOST.HOST}'
@@ -539,7 +539,7 @@ zabbix_export:
     tags:
     - tag: Application
       value: TYPO3
-  - uuid: 1a517508b9c35f6d8f6451efe6eaef39
+  - uuid: 591dfbbd38fd4f8bb045a7deea1d1843
     expression: last(/TYPO3 Composer Security/typo3.composer.audit.medium)>0
     name: 'TYPO3: {ITEM.VALUE} medium vulnerability(ies) in composer packages'
     event_name: 'TYPO3: {ITEM.VALUE} medium vulnerability(ies) in composer packages on {HOST.HOST}'
@@ -554,7 +554,7 @@ zabbix_export:
     tags:
     - tag: Application
       value: TYPO3
-  - uuid: 29b7a6ed15ae598ab5970fa7671277c9
+  - uuid: 004391a99bec4032b225f21bfcee9989
     expression: last(/TYPO3 Composer Security/typo3.composer.audit.low)>0
     name: 'TYPO3: {ITEM.VALUE} low vulnerability(ies) in composer packages'
     event_name: 'TYPO3: {ITEM.VALUE} low vulnerability(ies) in composer packages on {HOST.HOST}'
@@ -581,7 +581,7 @@ zabbix_export:
     tags:
     - tag: Application
       value: TYPO3
-  - uuid: f97be44455aa5666895769d577ce00c4
+  - uuid: 475c8173a8f94c78853e40ff4828b305
     expression: length(last(/TYPO3 Composer Security/typo3.composer.audit.error))>0
     name: 'TYPO3: composer security audit failed'
     event_name: 'TYPO3: composer security audit failed on {HOST.HOST}'
@@ -593,7 +593,7 @@ zabbix_export:
     tags:
     - tag: Application
       value: TYPO3
-  - uuid: 23e1d446861154429c40c6730ea3826c
+  - uuid: bcd73eba7002489a9087b3c0509fb2ea
     expression: nodata(/TYPO3 Composer Security/typo3.composer.audit.count,3h)=1
     name: 'TYPO3: composer security audit has no data'
     event_name: 'TYPO3: composer security audit has no data on {HOST.HOST}'
@@ -602,7 +602,7 @@ zabbix_export:
     tags:
     - tag: Application
       value: TYPO3
-  - uuid: 1b932811c6e95fa1a3b5ff9873407d76
+  - uuid: 8e05f6f44872496c9d9b9070b8610173
     expression: last(/TYPO3 Composer Security/typo3.composer.packages.unresolved)>0
     name: 'TYPO3: {ITEM.VALUE} composer package(s) cannot be checked for vulnerabilities'
     event_name: 'TYPO3: {ITEM.VALUE} composer package(s) cannot be checked for vulnerabilities on {HOST.HOST}'
