@@ -44,6 +44,11 @@ jobs:
   functional-tests:
     name: Functional Tests (PHP ${{ matrix.php }}, TYPO3 ${{ matrix.typo3 }})
     runs-on: ubuntu-latest
+    services:
+      wiremock:
+        image: wiremock/wiremock:3.9.1
+        ports:
+          - 8080:8080
     strategy:
       fail-fast: false
       matrix:
@@ -74,6 +79,7 @@ jobs:
       - name: Run Functional Tests
         env:
           typo3DatabaseDriver: pdo_sqlite
+          MOCK_BASE_URL: http://localhost:8080
         run: vendor/bin/phpunit -c phpunit.functional.xml
 
   code-quality:
