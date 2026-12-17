@@ -165,4 +165,25 @@ final class PackagistClientTest extends FunctionalTestCase
         self::assertCount(8, $result['releases']);
         self::assertLessThan(4.0, $seconds);
     }
+
+    #[Test]
+    public function fetchReleasesStopsRequestingWhenPackagistAnswersNothing(): void
+    {
+        $names = [];
+        for ($index = 1; $index <= 40; $index++) {
+            $names[] = 'vendor/unreachable-' . $index;
+            $this->stubMetadata('vendor/unreachable-' . $index, ['fault' => 'CONNECTION_RESET_BY_PEER']);
+        }
+        $subject = $this->get(PackagistClient::class);
+
+        $result = $subject->fetchReleases($names);
+
+        $requests = 0;
+        foreach ($names as $name) {
+            $requests += $this->countMetadataRequests($name);
+        }
+        self::assertCount(40, $result['failed']);
+        self::assertSame([], $result['releases']);
+        self::assertLessThan(16, $requests);
+    }
 }
