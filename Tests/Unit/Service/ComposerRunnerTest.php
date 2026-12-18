@@ -71,4 +71,30 @@ class ComposerRunnerTest extends UnitTestCase
             rmdir($directory);
         }
     }
+
+    #[Test]
+    public function siblingCliFindsTheCliNextToPhpFpm(): void
+    {
+        $runner = new ComposerRunner();
+
+        self::assertSame('/opt/plesk/php/8.5/bin/php', $runner->siblingCli('/opt/plesk/php/8.5/sbin/php-fpm'));
+        self::assertSame('/opt/alt/php82/usr/bin/php', $runner->siblingCli('/opt/alt/php82/usr/sbin/php-fpm'));
+        self::assertSame('/usr/bin/php8.2', $runner->siblingCli('/usr/sbin/php-fpm8.2'));
+        self::assertNull($runner->siblingCli('/usr/bin/php-cgi'));
+        self::assertNull($runner->siblingCli('/usr/local/bin/php'));
+    }
+
+    #[Test]
+    public function isHiddenByOpenBasedirComparesWholeDirectories(): void
+    {
+        $runner = new ComposerRunner();
+        $plesk = '/var/www/vhosts/example.org/:/tmp/:/opt/src:/usr/bin';
+
+        self::assertTrue($runner->isHiddenByOpenBasedir('/opt/plesk/php/8.5/bin/php', $plesk));
+        self::assertTrue($runner->isHiddenByOpenBasedir('/usr/binx/php', $plesk));
+        self::assertFalse($runner->isHiddenByOpenBasedir('/usr/bin/php', $plesk));
+        self::assertFalse($runner->isHiddenByOpenBasedir('/var/www/vhosts/example.org/typo3/composer.phar', $plesk));
+        self::assertFalse($runner->isHiddenByOpenBasedir('/opt/plesk/php/8.5/bin/php', ''));
+        self::assertFalse($runner->isHiddenByOpenBasedir('/opt/plesk/php/8.5/bin/php', '/'));
+    }
 }

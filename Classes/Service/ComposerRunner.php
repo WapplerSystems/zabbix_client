@@ -251,6 +251,13 @@ class ComposerRunner
         // the same PHP version first, so composer runs with the PHP version of the site.
         // The standard directories come first: on managed hosting PHP_BINDIR can be a cgi-bin
         // directory whose "php85" is a CGI wrapper. Every candidate is checked to be a CLI.
+        // The CLI next to the running php-fpm has the version of the site for certain, e.g.
+        // /opt/plesk/php/8.5/sbin/php-fpm -> /opt/plesk/php/8.5/bin/php.
+        $sibling = $this->siblingCli(PHP_BINARY);
+        if ($sibling !== null && $this->mayExecute($sibling) && $this->isPhpCli($sibling)) {
+            return self::$phpCli = $sibling;
+        }
+
         $major = PHP_MAJOR_VERSION;
         $minor = PHP_MINOR_VERSION;
         $names = [
@@ -264,7 +271,7 @@ class ComposerRunner
         foreach ($names as $name) {
             foreach ($directories as $directory) {
                 $candidate = $directory . '/' . $name;
-                if (@is_file($candidate) && @is_executable($candidate) && $this->isPhpCli($candidate)) {
+                if ($this->mayExecute($candidate) && $this->isPhpCli($candidate)) {
                     return self::$phpCli = $candidate;
                 }
             }
@@ -363,7 +370,49 @@ class ComposerRunner
         $programs = $config['program.'] ?? $config['program'] ?? [];
         $path = trim((string)(is_array($programs) ? ($programs[$key] ?? '') : ''));
 
-        return $path !== '' && @is_file($path) ? $path : null;
+        return $path !== '' && (@is_file($path) || $this->isHiddenByOpenBasedir($path)) ? $path : null;
+    }
+
+    /**
+     * The CLI binary belonging to a php-fpm binary: "<prefix>/sbin/php-fpm<suffix>" becomes
+     * "<prefix>/bin/php<suffix>" (Plesk, CloudLinux alt-php, Debian's php-fpm8.2).
+     */
+    public function siblingCli(string $binary): ?string
+    {
+        if (preg_match('#^(.*)/sbin/php-fpm([0-9.]*)$#', $binary, $match) !== 1) {
+            return null;
+        }
+
+        return $match[1] . '/bin/php' . $match[2];
+    }
+
+    /**
+     * Whether a binary is worth trying. Outside open_basedir PHP cannot look at the file at
+     * all, but proc_open can still run it, so such a path is tried instead of being skipped.
+     */
+    protected function mayExecute(string $path): bool
+    {
+        return (@is_file($path) && @is_executable($path)) || $this->isHiddenByOpenBasedir($path);
+    }
+
+    /**
+     * True if open_basedir is set and the path lies outside all of its directories.
+     * Plesk restricts a site to its webspace and /tmp, while the PHP CLI lives in /opt.
+     */
+    public function isHiddenByOpenBasedir(string $path, ?string $openBasedir = null): bool
+    {
+        $openBasedir ??= (string)ini_get('open_basedir');
+        if (trim($openBasedir) === '' || !str_starts_with($path, '/')) {
+            return false;
+        }
+        foreach (explode(PATH_SEPARATOR, $openBasedir) as $allowed) {
+            $allowed = rtrim(trim($allowed), '/');
+            if ($allowed === '' || $path === $allowed || str_starts_with($path, $allowed . '/')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function isFunctionAvailable(string $function): bool
