@@ -132,6 +132,8 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
             'GetLogResults',
             'GetOpCacheStatus',
             'HasMissingDefaultMailSettings',
+            'GetApcuMemory',
+            'HasPdfPreviewSupport',
             'HasDeprecationLogEnabled',
             'HasRemainingUpdates',
             'GetTotalLogFilesSize',
