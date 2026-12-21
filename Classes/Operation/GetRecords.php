@@ -9,6 +9,7 @@ namespace WapplerSystems\ZabbixClient\Operation;
  * LICENSE.txt file that was distributed with this source code.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -51,36 +52,42 @@ class GetRecords implements IOperation, SingletonInterface
      */
     public function execute(array $parameter = []): OperationResult
     {
-        $table = $parameter['table'];
-        $field = $parameter['field'];
-        $value = $parameter['value'];
-        $checkEnableFields = $parameter['checkEnableFields'] == true;
+        $table = $parameter['table'] ?? null;
+        $field = $parameter['field'] ?? null;
+        $value = $parameter['value'] ?? null;
+        $checkEnableFields = ($parameter['checkEnableFields'] ?? false) == true;
 
-        if (!isset($GLOBALS['TCA'][$table])) {
-            return new OperationResult(false, 'Table [' . $table . '] not found in the TCA');
+        if (!is_string($table) || !isset($GLOBALS['TCA'][$table])) {
+            return new OperationResult(false, 'Table [' . (is_string($table) ? $table : '') . '] not found in the TCA');
         }
 
+        // Column names and filter values come straight from the request: every column must be a
+        // TCA column (or an implicit field), filtering on protected fields is not allowed, and all
+        // values are bound as parameters. ExpressionBuilder::in() would inline them as raw SQL.
         if (is_array($field) && is_array($value)) {
-            foreach ($field as $val) {
-                if (!isset($GLOBALS['TCA'][$table]['columns'][$val]) && (!in_array($val,
-                            $this->implicitFields) || !in_array($val, $value))) {
-                    return new OperationResult(false,
-                        'Field [' . $val . '] of table [' . $table . '] not found in the TCA OR not found in value array.');
+            foreach ($field as $column) {
+                if (!$this->isQueryableColumn($table, $column)) {
+                    return new OperationResult(false, 'Field [' . (is_string($column) ? $column : '') . '] of table [' . $table . '] not found in the TCA');
                 }
             }
-
-            foreach ($value as $key => $val) {
-                if (!isset($GLOBALS['TCA'][$table]['columns'][$key]) && (!in_array($key,
-                            $this->implicitFields) || !in_array($key, $field))) {
-                    return new OperationResult(false,
-                        'Field [' . $key . '] of table [' . $table . '] not found in the TCA OR not found in field array.');
+            foreach ($value as $column => $columnValue) {
+                if (!$this->isQueryableColumn($table, $column)) {
+                    return new OperationResult(false, 'Field [' . $column . '] of table [' . $table . '] not found in the TCA');
                 }
+                if (is_array($columnValue)) {
+                    if ($columnValue === [] || array_filter($columnValue, static fn($v): bool => !is_scalar($v)) !== []) {
+                        return new OperationResult(false, 'Value of field [' . $column . '] must be a non-empty list of scalar values');
+                    }
+                } elseif (!is_scalar($columnValue)) {
+                    return new OperationResult(false, 'Value of field [' . $column . '] must be a scalar value');
+                }
+            }
+        } elseif (is_string($field) && is_scalar($value)) {
+            if (!$this->isQueryableColumn($table, $field)) {
+                return new OperationResult(false, 'Field [' . $field . '] of table [' . $table . '] not found in the TCA');
             }
         } else {
-            if (!isset($GLOBALS['TCA'][$table]['columns'][$field]) && !in_array($field, $this->implicitFields)) {
-                return new OperationResult(false,
-                    'Field [' . $field . '] of table [' . $table . '] not found in the TCA');
-            }
+            return new OperationResult(false, 'Parameters [field] and [value] must both be scalar values or both be arrays');
         }
 
         try {
@@ -92,17 +99,20 @@ class GetRecords implements IOperation, SingletonInterface
 
             if (!is_array($field)) {
                 $queryBuilder->where(
-                    $queryBuilder->expr()->eq($field, $queryBuilder->createNamedParameter($value))
+                    $queryBuilder->expr()->eq($field, $queryBuilder->createNamedParameter((string)$value))
                 );
             } else {
                 foreach ($value as $key => $val) {
                     if (is_array($val)) {
                         $queryBuilder->andWhere(
-                            $queryBuilder->expr()->in($key, $val)
+                            $queryBuilder->expr()->in(
+                                $key,
+                                $queryBuilder->createNamedParameter(array_map('strval', array_values($val)), ArrayParameterType::STRING)
+                            )
                         );
                     } else {
                         $queryBuilder->andWhere(
-                            $queryBuilder->expr()->eq($key, $queryBuilder->createNamedParameter($val))
+                            $queryBuilder->expr()->eq($key, $queryBuilder->createNamedParameter((string)$val))
                         );
                     }
                 }
@@ -111,11 +121,8 @@ class GetRecords implements IOperation, SingletonInterface
             $result = $queryBuilder->executeQuery();
             $records = [];
             while ($record = $result->fetchAssociative()) {
-                if (isset($this->protectedFieldsByTable[$table])) {
-                    $protectedFields = $this->protectedFieldsByTable[$table];
-                    foreach ($protectedFields as $protectedField) {
-                        unset($record[$protectedField]);
-                    }
+                foreach ($this->protectedFieldsByTable[$table] ?? [] as $protectedField) {
+                    unset($record[$protectedField]);
                 }
                 $records[] = $record;
             }
@@ -124,5 +131,16 @@ class GetRecords implements IOperation, SingletonInterface
         } catch (\Throwable $e) {
             return new OperationResult(false, 'Error when executing SQL: [' . $e->getMessage() . ']');
         }
+    }
+
+    private function isQueryableColumn(string $table, mixed $column): bool
+    {
+        if (!is_string($column) || $column === '') {
+            return false;
+        }
+        if (in_array($column, $this->protectedFieldsByTable[$table] ?? [], true)) {
+            return false;
+        }
+        return isset($GLOBALS['TCA'][$table]['columns'][$column]) || in_array($column, $this->implicitFields, true);
     }
 }

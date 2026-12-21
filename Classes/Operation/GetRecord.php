@@ -48,15 +48,18 @@ class GetRecord implements IOperation, SingletonInterface
      */
     public function execute(array $parameter = []): OperationResult
     {
-        $table = $parameter['table'];
-        $field = $parameter['field'];
-        $value = $parameter['value'];
-        $checkEnableFields = $parameter['checkEnableFields'] == true;
-        if (!isset($GLOBALS['TCA'][$table])) {
-            return new OperationResult(false, 'Table [' . $table . '] not found in the TCA');
+        $table = $parameter['table'] ?? null;
+        $field = $parameter['field'] ?? null;
+        $value = $parameter['value'] ?? null;
+        $checkEnableFields = ($parameter['checkEnableFields'] ?? false) == true;
+        if (!is_string($table) || !isset($GLOBALS['TCA'][$table])) {
+            return new OperationResult(false, 'Table [' . (is_string($table) ? $table : '') . '] not found in the TCA');
         }
-        if (!isset($GLOBALS['TCA'][$table]['columns'][$field]) && !in_array($field, $this->implicitFields)) {
-            return new OperationResult(false, 'Field [' . $field . '] of table [' . $table . '] not found in the TCA');
+        if (!is_string($field) || !is_scalar($value)
+            || in_array($field, $this->protectedFieldsByTable[$table] ?? [], true)
+            || (!isset($GLOBALS['TCA'][$table]['columns'][$field]) && !in_array($field, $this->implicitFields, true))
+        ) {
+            return new OperationResult(false, 'Field [' . (is_string($field) ? $field : '') . '] of table [' . $table . '] not found in the TCA');
         }
 
         try {
@@ -68,7 +71,7 @@ class GetRecord implements IOperation, SingletonInterface
                 ->select('*')
                 ->from($table)
                 ->where(
-                    $queryBuilder->expr()->eq($field, $queryBuilder->createNamedParameter($value))
+                    $queryBuilder->expr()->eq($field, $queryBuilder->createNamedParameter((string)$value))
                 )
                 ->setMaxResults(1)
                 ->executeQuery();
