@@ -15,6 +15,7 @@ use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\OperationResult;
+use WapplerSystems\ZabbixClient\Service\RecordFieldFilter;
 
 /**
  * An Operation that returns records matched by field name(s) and value(s) as an array (excluding protected record details like be_user password).
@@ -30,19 +31,19 @@ use WapplerSystems\ZabbixClient\OperationResult;
 class GetRecords implements IOperation, SingletonInterface
 {
     /**
-     * An array of tables and table fields that should be cleared before sending.
-     *
-     * @var array
+     * Decides which columns are neither returned nor usable as filter (credentials, tokens, ...).
      */
-    protected $protectedFieldsByTable = [
-        'be_users' => ['password', 'uc'],
-        'fe_users' => ['password'],
-    ];
+    protected RecordFieldFilter $fieldFilter;
 
     /**
      * @var array
      */
     protected $implicitFields = ['uid', 'pid', 'deleted', 'hidden'];
+
+    public function __construct(?RecordFieldFilter $fieldFilter = null)
+    {
+        $this->fieldFilter = $fieldFilter ?? new RecordFieldFilter();
+    }
 
     /**
      * Get record data from the given table and uid
@@ -121,10 +122,7 @@ class GetRecords implements IOperation, SingletonInterface
             $result = $queryBuilder->executeQuery();
             $records = [];
             while ($record = $result->fetchAssociative()) {
-                foreach ($this->protectedFieldsByTable[$table] ?? [] as $protectedField) {
-                    unset($record[$protectedField]);
-                }
-                $records[] = $record;
+                $records[] = $this->fieldFilter->removeProtectedFields($table, $record);
             }
 
             return new OperationResult(true, $records);
@@ -138,7 +136,7 @@ class GetRecords implements IOperation, SingletonInterface
         if (!is_string($column) || $column === '') {
             return false;
         }
-        if (in_array($column, $this->protectedFieldsByTable[$table] ?? [], true)) {
+        if ($this->fieldFilter->isProtectedField($table, $column)) {
             return false;
         }
         return isset($GLOBALS['TCA'][$table]['columns'][$column]) || in_array($column, $this->implicitFields, true);

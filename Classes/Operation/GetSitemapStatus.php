@@ -10,10 +10,12 @@ namespace WapplerSystems\ZabbixClient\Operation;
  */
 
 use TYPO3\CMS\Core\SingletonInterface;
-use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
+use WapplerSystems\ZabbixClient\Exception\InvalidArgumentException;
 use WapplerSystems\ZabbixClient\OperationResult;
+use WapplerSystems\ZabbixClient\Service\SiteUrlGuard;
 
 #[MonitoringOperation('GetSitemapStatus')]
 class GetSitemapStatus implements IOperation, SingletonInterface
@@ -21,22 +23,14 @@ class GetSitemapStatus implements IOperation, SingletonInterface
     public function execute(array $parameter = []): OperationResult
     {
         try {
-            $url = $parameter['url'] ?? null;
-
-            if ($url === null) {
-                $siteFinder = GeneralUtility::makeInstance(SiteFinder::class);
-                $sites = $siteFinder->getAllSites();
-                $site = reset($sites);
-
-                if ($site === false) {
-                    return new OperationResult(false, 'No site configuration found');
-                }
-
-                $baseUrl = rtrim((string)$site->getBase(), '/');
-                $url = $baseUrl . '/sitemap.xml';
+            $guard = $this->getSiteUrlGuard();
+            try {
+                $url = $guard->resolveUrl($parameter['url'] ?? null, 'sitemap.xml');
+            } catch (InvalidArgumentException $e) {
+                return new OperationResult(false, $e->getMessage());
             }
 
-            $content = GeneralUtility::getUrl($url);
+            $content = $this->fetch($url, $guard);
 
             if ($content === false) {
                 return new OperationResult(true, [
@@ -59,5 +53,31 @@ class GetSitemapStatus implements IOperation, SingletonInterface
         } catch (\Throwable $e) {
             return new OperationResult(false, 'Error checking sitemap: ' . $e->getMessage());
         }
+    }
+
+    protected function getSiteUrlGuard(): SiteUrlGuard
+    {
+        return GeneralUtility::makeInstance(SiteUrlGuard::class);
+    }
+
+    /**
+     * Returns the body of a successful response, false otherwise. Redirects are only
+     * followed to configured site hosts.
+     */
+    protected function fetch(string $url, SiteUrlGuard $guard): string|false
+    {
+        try {
+            $response = GeneralUtility::makeInstance(RequestFactory::class)->request($url, 'GET', [
+                'timeout' => 10,
+                'http_errors' => false,
+                'allow_redirects' => $guard->getRedirectOptions(),
+            ]);
+        } catch (\Throwable) {
+            return false;
+        }
+        if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
+            return false;
+        }
+        return (string)$response->getBody();
     }
 }

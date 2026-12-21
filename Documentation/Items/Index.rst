@@ -290,7 +290,8 @@ the file. The install tool's server response check only covers double extensions
 ``HasScriptExecutionInPublicDirs`` creates a folder ``_zbx<random>.tmp`` in
 ``typo3temp/assets`` and in the fileadmin directory, with a text file as control and a PHP
 file that only prints a random token. Both are requested over HTTP from the host Zabbix
-called (or the ``url`` parameter), then the folder is removed again. Per location the result
+called (or the ``url`` parameter, which must point to a configured site, see
+:ref:`items_site_urls`), then the folder is removed again. Per location the result
 is ``executed``, ``blocked``, ``unreachable`` (the control file could not be fetched, the
 result is inconclusive) or ``skipped`` (directory not writable).
 
@@ -332,3 +333,25 @@ Results
      "count": 1, "truncated": false, "roots": ["typo3temp", "fileadmin"],
      "files": [{"path": "typo3temp/tmp-addeba.php", "modified": "2026-09-29T23:12:26+02:00"}]
    }}
+
+.. _items_site_urls:
+
+URL parameters: GetResponseTime, GetRobotsTxtStatus, GetSitemapStatus, GetSSLCertificateExpiry
+================================================================================================
+
+These operations only request the sites of the installation.
+
+*  Without ``url`` they use the base of the first site configuration (with
+   ``/robots.txt`` or ``/sitemap.xml`` appended). A base without host (``/``) is
+   completed with the host Zabbix called.
+*  A ``url`` parameter must use ``http`` or ``https`` and point to a host that is
+   configured as site base, base variant or language base (ports 80, 443 or the port
+   of that base). Redirects are followed at most five times and only to such hosts.
+*  ``GetSSLCertificateExpiry`` accepts ``domain`` as a plain host name of a configured
+   site, without scheme, port or path. Without ``domain`` all site hosts are checked.
+*  ``HasScriptExecutionInPublicDirs`` follows the same rules for ``url``.
+
+Anything else is answered with ``"status": false`` and a message.
+
+``GetDiskSpace`` reports the file system of the project path; a ``path`` parameter must
+be an existing directory inside the project path.

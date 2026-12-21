@@ -105,7 +105,12 @@ class ZabbixClient implements MiddlewareInterface
             } catch (InvalidOperationException $ex){
                 return $response->withStatus(404,  $ex->getMessage());
             } catch (\Exception $ex) {
-                return $response->withStatus(500,  get_class($ex) . ': '. $ex->getMessage());
+                // Details go to the log only, the status line is visible to every caller
+                GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__)->error(
+                    'Operation {operation} failed: {exception}',
+                    ['operation' => (string)$operation, 'exception' => $ex]
+                );
+                return $response->withStatus(500, 'Operation failed');
             }
 
             if ($result !== null) {

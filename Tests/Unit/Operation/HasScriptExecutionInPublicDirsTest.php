@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use WapplerSystems\ZabbixClient\Operation\HasScriptExecutionInPublicDirs;
+use WapplerSystems\ZabbixClient\Service\SiteUrlGuard;
 
 class HasScriptExecutionInPublicDirsTest extends UnitTestCase
 {
@@ -40,6 +41,16 @@ class HasScriptExecutionInPublicDirsTest extends UnitTestCase
             protected function getPublicPath(): string
             {
                 return $this->testPublicPath;
+            }
+
+            protected function getSiteUrlGuard(): SiteUrlGuard
+            {
+                return new class extends SiteUrlGuard {
+                    public function getAllowedHosts(): array
+                    {
+                        return ['example.org' => []];
+                    }
+                };
             }
 
             protected function getProbeLocations(): array

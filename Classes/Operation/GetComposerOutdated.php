@@ -21,7 +21,7 @@ use WapplerSystems\ZabbixClient\Service\ComposerRunner;
  * which takes 10-30 seconds; the Zabbix item needs a matching timeout.
  *
  * Optional parameters: direct (default 1, only packages required in composer.json),
- * timeout (seconds, default 50).
+ * timeout (seconds, default 50, at most 300).
  */
 #[MonitoringOperation('GetComposerOutdated')]
 class GetComposerOutdated implements IOperation, SingletonInterface
@@ -29,7 +29,7 @@ class GetComposerOutdated implements IOperation, SingletonInterface
     public function execute(array $parameter = []): OperationResult
     {
         $direct = !isset($parameter['direct']) || (bool)$parameter['direct'];
-        $timeout = max(5, (int)($parameter['timeout'] ?? ComposerRunner::DEFAULT_TIMEOUT));
+        $timeout = min(ComposerRunner::MAX_TIMEOUT, max(5, (int)($parameter['timeout'] ?? ComposerRunner::DEFAULT_TIMEOUT)));
 
         $arguments = ['outdated', '--format=json'];
         if ($direct) {
