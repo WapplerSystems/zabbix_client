@@ -46,6 +46,14 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
             throw new InvalidArgumentException('no field set');
         }
 
+        // the field name is used as column: only allow real columns of the results table
+        if (!is_string($parameter['field']) || !self::isResultColumn($parameter['field'])) {
+            throw new InvalidArgumentException('field is not a column of tx_pagespeedinsights_results');
+        }
+        if (!is_string($parameter['strategy'])) {
+            throw new InvalidArgumentException('strategy must be a string');
+        }
+
         $uids = self::getDegradedPageIds($parameter['field'],$parameter['strategy']);
 
         return new OperationResult(false, implode(',',$uids));
@@ -65,10 +73,10 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
             ->from('pages')
             ->where(...$conditions)
             ->executeQuery()
-            ->fetchAllNumeric();
+            ->fetchAllAssociative();
 
         foreach ($pages as $page) {
-            $trend = self::getTrendOfPage($page['uid'], $strategy, $field);
+            $trend = self::getTrendOfPage((int)$page['uid'], $strategy, $field);
             if ($trend < 0) {
                 $pageIds[] = $page['uid'];
             }
@@ -107,8 +115,8 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
             ->from('tx_pagespeedinsights_results')
             ->where(...$conditions)
             ->executeQuery()
-            ->fetchNumeric();
-        $maxValue = (int)$data['max'];
+            ->fetchAssociative();
+        $maxValue = (int)($data['max'] ?? 0);
 
 
         // get the last value
@@ -131,9 +139,9 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
             ->orderBy('tstamp', 'DESC')
             ->setMaxResults(1)
             ->executeQuery()
-            ->fetchNumeric();
+            ->fetchAssociative();
 
-        $currentValue = (int)$data['value'];
+        $currentValue = (int)($data['value'] ?? 0);
 
         if ($maxValue === $currentValue) {
             return 0;
@@ -141,5 +149,17 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
         return ($maxValue > $currentValue) ? -1 : 1;
     }
 
-
+    private static function isResultColumn(string $field): bool
+    {
+        $columns = GeneralUtility::makeInstance(ConnectionPool::class)
+            ->getConnectionForTable('tx_pagespeedinsights_results')
+            ->createSchemaManager()
+            ->listTableColumns('tx_pagespeedinsights_results');
+        foreach ($columns as $column) {
+            if (strcasecmp($column->getName(), $field) === 0) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

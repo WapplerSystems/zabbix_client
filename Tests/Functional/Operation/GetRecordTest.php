@@ -110,4 +110,22 @@ class GetRecordTest extends FunctionalTestCase
         $record = $result->getValue();
         self::assertSame('admin', $record['username']);
     }
+
+    #[Test]
+    public function executeRejectsProtectedFieldAndNonScalarValue(): void
+    {
+        $operation = new GetRecord();
+        self::assertFalse($operation->execute([
+            'table' => 'be_users',
+            'field' => 'password',
+            'value' => 'x',
+            'checkEnableFields' => false,
+        ])->isSuccessful());
+        self::assertFalse($operation->execute([
+            'table' => 'be_users',
+            'field' => 'uid',
+            'value' => ['1'],
+            'checkEnableFields' => false,
+        ])->isSuccessful());
+    }
 }
