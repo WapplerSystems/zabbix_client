@@ -24,6 +24,7 @@ use WapplerSystems\ZabbixClient\Utility\Configuration;
 class ComposerRunner
 {
     public const DEFAULT_TIMEOUT = 50;
+    public const MAX_TIMEOUT = 300;
 
     /**
      * Detected PHP CLI per process; '' = searched without result.

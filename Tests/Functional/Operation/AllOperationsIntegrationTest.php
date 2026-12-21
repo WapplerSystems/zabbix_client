@@ -31,7 +31,6 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
             'GetTYPO3Version' => ['GetTYPO3Version', []],
             'GetTYPO3Version as integer' => ['GetTYPO3Version', ['asInteger' => '1']],
             'GetDiskSpace' => ['GetDiskSpace', []],
-            'GetDiskSpace /tmp' => ['GetDiskSpace', ['path' => '/tmp']],
             'GetApplicationContext' => ['GetApplicationContext', []],
             'GetDatabaseVersion' => ['GetDatabaseVersion', []],
             'HasFailedSchedulerTask' => ['HasFailedSchedulerTask', []],
@@ -141,6 +140,35 @@ class AllOperationsIntegrationTest extends FunctionalTestCase
         $result = $operationManager->executeOperation($operationName, $params);
 
         self::assertInstanceOf(OperationResult::class, $result);
+    }
+
+    /**
+     * Without a site configuration no host is allowed, so every explicit URL or domain is refused.
+     */
+    public static function urlOutsideConfiguredSitesProvider(): array
+    {
+        return [
+            'GetRobotsTxtStatus file' => ['GetRobotsTxtStatus', ['url' => 'file:///etc/passwd']],
+            'GetRobotsTxtStatus path' => ['GetRobotsTxtStatus', ['url' => '/etc/passwd']],
+            'GetSitemapStatus php wrapper' => ['GetSitemapStatus', ['url' => 'php://filter/resource=/etc/passwd']],
+            'GetSitemapStatus foreign host' => ['GetSitemapStatus', ['url' => 'http://127.0.0.1:6379/']],
+            'GetResponseTime file' => ['GetResponseTime', ['url' => 'file:///etc/passwd']],
+            'GetResponseTime foreign host' => ['GetResponseTime', ['url' => 'http://169.254.169.254/']],
+            'GetSSLCertificateExpiry host and port' => ['GetSSLCertificateExpiry', ['domain' => '127.0.0.1:22']],
+            'GetSSLCertificateExpiry foreign host' => ['GetSSLCertificateExpiry', ['domain' => 'example.com']],
+            'HasScriptExecutionInPublicDirs foreign host' => ['HasScriptExecutionInPublicDirs', ['url' => 'http://127.0.0.1/']],
+            'GetDiskSpace outside project' => ['GetDiskSpace', ['path' => '/']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('urlOutsideConfiguredSitesProvider')]
+    public function operationRefusesTargetsOutsideTheInstallation(string $operationName, array $params): void
+    {
+        $result = $this->get(OperationManager::class)->executeOperation($operationName, $params);
+
+        self::assertFalse($result->isSuccessful());
+        self::assertIsString($result->getValue());
     }
 
     #[Test]

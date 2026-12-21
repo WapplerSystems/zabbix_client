@@ -10,13 +10,13 @@ namespace WapplerSystems\ZabbixClient\Operation;
  */
 
 use TYPO3\CMS\Core\Core\Environment;
-use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\OperationResult;
+use WapplerSystems\ZabbixClient\Service\SiteUrlGuard;
 
 /**
  * Checks whether the web server executes PHP files in directories TYPO3 can write to
@@ -40,7 +40,14 @@ class HasScriptExecutionInPublicDirs implements IOperation, SingletonInterface
 
     public function execute(array $parameter = []): OperationResult
     {
-        $siteUrl = $parameter['url'] ?? $this->getSiteUrl();
+        $siteUrl = $parameter['url'] ?? null;
+        if ($siteUrl !== null && $siteUrl !== '') {
+            if (!is_string($siteUrl) || !$this->getSiteUrlGuard()->isAllowedUrl($siteUrl)) {
+                return new OperationResult(false, 'Parameter "url" must be an http(s) URL of a configured site');
+            }
+        } else {
+            $siteUrl = $this->getSiteUrl();
+        }
         if ($siteUrl === null || $siteUrl === '') {
             return new OperationResult(false, 'Cannot determine site URL');
         }
@@ -136,15 +143,21 @@ class HasScriptExecutionInPublicDirs implements IOperation, SingletonInterface
         }
     }
 
+    protected function getSiteUrlGuard(): SiteUrlGuard
+    {
+        return GeneralUtility::makeInstance(SiteUrlGuard::class);
+    }
+
     /**
      * The host Zabbix called is the one whose web server configuration matters, so prefer it
-     * over the base of the first site configuration.
+     * over the base of the first site configuration - as long as it is a configured site host.
      */
     protected function getSiteUrl(): ?string
     {
-        $normalizedParams = ($GLOBALS['TYPO3_REQUEST'] ?? null)?->getAttribute('normalizedParams');
-        if ($normalizedParams instanceof NormalizedParams && $normalizedParams->getSiteUrl() !== '') {
-            return $normalizedParams->getSiteUrl();
+        $guard = $this->getSiteUrlGuard();
+        $requestSiteUrl = $guard->getRequestSiteUrl();
+        if ($requestSiteUrl !== null && $guard->isAllowedUrl($requestSiteUrl)) {
+            return $requestSiteUrl;
         }
 
         $sites = GeneralUtility::makeInstance(SiteFinder::class)->getAllSites();

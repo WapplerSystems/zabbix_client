@@ -14,6 +14,7 @@ use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\OperationResult;
+use WapplerSystems\ZabbixClient\Service\RecordFieldFilter;
 
 /**
  * An Operation that returns the first record matched by a field name and value as an array (excluding protected record details like be_user password).
@@ -29,16 +30,16 @@ use WapplerSystems\ZabbixClient\OperationResult;
 class GetRecord implements IOperation, SingletonInterface
 {
     /**
-     * An array of tables and table fields that should be cleared before sending.
-     *
-     * @var array
+     * Decides which columns are neither returned nor usable as filter (credentials, tokens, ...).
      */
-    protected $protectedFieldsByTable = [
-        'be_users' => ['password', 'uc'],
-        'fe_users' => ['password'],
-    ];
+    protected RecordFieldFilter $fieldFilter;
 
     protected $implicitFields = ['uid', 'pid', 'deleted', 'hidden'];
+
+    public function __construct(?RecordFieldFilter $fieldFilter = null)
+    {
+        $this->fieldFilter = $fieldFilter ?? new RecordFieldFilter();
+    }
 
     /**
      * Get record data from the given table and uid
@@ -56,7 +57,7 @@ class GetRecord implements IOperation, SingletonInterface
             return new OperationResult(false, 'Table [' . (is_string($table) ? $table : '') . '] not found in the TCA');
         }
         if (!is_string($field) || !is_scalar($value)
-            || in_array($field, $this->protectedFieldsByTable[$table] ?? [], true)
+            || $this->fieldFilter->isProtectedField($table, $field)
             || (!isset($GLOBALS['TCA'][$table]['columns'][$field]) && !in_array($field, $this->implicitFields, true))
         ) {
             return new OperationResult(false, 'Field [' . (is_string($field) ? $field : '') . '] of table [' . $table . '] not found in the TCA');
@@ -78,13 +79,7 @@ class GetRecord implements IOperation, SingletonInterface
 
             $record = $result->fetchAssociative();
             if ($record !== false) {
-                if (isset($this->protectedFieldsByTable[$table])) {
-                    $protectedFields = $this->protectedFieldsByTable[$table];
-                    foreach ($protectedFields as $protectedField) {
-                        unset($record[$protectedField]);
-                    }
-                }
-                return new OperationResult(true, $record);
+                return new OperationResult(true, $this->fieldFilter->removeProtectedFields($table, $record));
             }
             return new OperationResult(true, false);
         } catch (\Throwable $e) {

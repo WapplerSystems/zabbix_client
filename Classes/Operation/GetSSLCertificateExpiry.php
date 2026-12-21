@@ -14,6 +14,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\OperationResult;
+use WapplerSystems\ZabbixClient\Service\SiteUrlGuard;
 
 #[MonitoringOperation('GetSSLCertificateExpiry')]
 class GetSSLCertificateExpiry implements IOperation, SingletonInterface
@@ -23,6 +24,11 @@ class GetSSLCertificateExpiry implements IOperation, SingletonInterface
         $singleDomain = $parameter['domain'] ?? null;
 
         if ($singleDomain !== null) {
+            if (!$this->isValidHostname($singleDomain)
+                || !$this->getSiteUrlGuard()->isAllowedHost($singleDomain)
+            ) {
+                return new OperationResult(false, 'Parameter "domain" must be the host name of a configured site');
+            }
             $days = $this->getCertificateExpiryDays($singleDomain);
             return new OperationResult(true, [$singleDomain => $days]);
         }
@@ -43,8 +49,8 @@ class GetSSLCertificateExpiry implements IOperation, SingletonInterface
                     }
                 }
             }
-        } catch (\Exception $e) {
-            return new OperationResult(false, 'Could not retrieve site configurations: ' . $e->getMessage());
+        } catch (\Exception) {
+            return new OperationResult(false, 'Could not retrieve site configurations');
         }
 
         if (empty($domains)) {
@@ -59,7 +65,23 @@ class GetSSLCertificateExpiry implements IOperation, SingletonInterface
         return new OperationResult(true, $result);
     }
 
-    private function getCertificateExpiryDays(string $domain): int|string
+    protected function getSiteUrlGuard(): SiteUrlGuard
+    {
+        return GeneralUtility::makeInstance(SiteUrlGuard::class);
+    }
+
+    /**
+     * A plain host name: no port, path, user info or IP address notation tricks.
+     */
+    protected function isValidHostname(mixed $domain): bool
+    {
+        return is_string($domain)
+            && $domain !== ''
+            && preg_match('/^[A-Za-z0-9.-]+$/', $domain) === 1
+            && filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
+    }
+
+    protected function getCertificateExpiryDays(string $domain): int|string
     {
         $context = stream_context_create([
             'ssl' => [
@@ -79,7 +101,7 @@ class GetSSLCertificateExpiry implements IOperation, SingletonInterface
         );
 
         if ($client === false) {
-            return 'Connection failed: ' . $errstr;
+            return 'Connection failed';
         }
 
         $params = stream_context_get_params($client);

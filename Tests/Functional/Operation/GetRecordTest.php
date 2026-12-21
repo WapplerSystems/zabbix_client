@@ -128,4 +128,51 @@ class GetRecordTest extends FunctionalTestCase
             'checkEnableFields' => false,
         ])->isSuccessful());
     }
+
+    #[Test]
+    public function executeStripsCredentialColumnsOfBackendUsers(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/user_credentials.csv');
+        $record = (new GetRecord())->execute([
+            'table' => 'be_users',
+            'field' => 'uid',
+            'value' => '10',
+        ])->getValue();
+
+        self::assertSame('mfa_user', $record['username']);
+        foreach (['password', 'mfa', 'password_reset_token', 'uc', 'user_settings'] as $column) {
+            self::assertArrayNotHasKey($column, $record);
+        }
+    }
+
+    #[Test]
+    public function executeStripsCredentialColumnsOfFrontendUsers(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/user_credentials.csv');
+        $record = (new GetRecord())->execute([
+            'table' => 'fe_users',
+            'field' => 'uid',
+            'value' => '20',
+        ])->getValue();
+
+        self::assertSame('web_user', $record['username']);
+        foreach (['password', 'mfa', 'uc'] as $column) {
+            self::assertArrayNotHasKey($column, $record);
+        }
+    }
+
+    #[Test]
+    public function executeRejectsCredentialColumnsAsFilter(): void
+    {
+        $operation = new GetRecord();
+        foreach (['be_users' => ['mfa', 'password_reset_token', 'uc'], 'fe_users' => ['mfa', 'password']] as $table => $columns) {
+            foreach ($columns as $column) {
+                self::assertFalse($operation->execute([
+                    'table' => $table,
+                    'field' => $column,
+                    'value' => 'x',
+                ])->isSuccessful(), $table . '.' . $column);
+            }
+        }
+    }
 }

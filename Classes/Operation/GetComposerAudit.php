@@ -19,14 +19,14 @@ use WapplerSystems\ZabbixClient\Service\ComposerRunner;
 /**
  * Runs "composer audit" on every call, so the result reflects the advisories known right now.
  *
- * Optional parameter: timeout (seconds, default 50).
+ * Optional parameter: timeout (seconds, default 50, at most 300).
  */
 #[MonitoringOperation('GetComposerAudit')]
 class GetComposerAudit implements IOperation, SingletonInterface
 {
     public function execute(array $parameter = []): OperationResult
     {
-        $timeout = max(5, (int)($parameter['timeout'] ?? ComposerRunner::DEFAULT_TIMEOUT));
+        $timeout = min(ComposerRunner::MAX_TIMEOUT, max(5, (int)($parameter['timeout'] ?? ComposerRunner::DEFAULT_TIMEOUT)));
 
         try {
             // A non-zero exit code is not an error here: composer audit signals found

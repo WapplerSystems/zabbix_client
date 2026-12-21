@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace WapplerSystems\ZabbixClient\Tests\Unit\Operation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use WapplerSystems\ZabbixClient\Operation\GetDiskSpace;
 
@@ -52,13 +54,36 @@ class GetDiskSpaceTest extends UnitTestCase
     }
 
     #[Test]
-    public function executeWithCustomPath(): void
+    public function executeWithPathInsideProject(): void
     {
         $operation = new GetDiskSpace();
-        $result = $operation->execute(['path' => '/tmp']);
+        $result = $operation->execute(['path' => Environment::getProjectPath() . '/']);
         $value = $result->getValue();
 
         self::assertTrue($result->isSuccessful());
         self::assertGreaterThan(0, $value['total']);
+    }
+
+    public static function pathOutsideProjectDataProvider(): array
+    {
+        return [
+            'root' => ['/'],
+            'tmp' => ['/tmp'],
+            'traversal' => ['{project}/../'],
+            'missing' => ['{project}/does-not-exist-' . 'zbx'],
+            'array' => [['/']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('pathOutsideProjectDataProvider')]
+    public function executeRejectsPathOutsideProject(mixed $path): void
+    {
+        if (is_string($path)) {
+            $path = str_replace('{project}', Environment::getProjectPath(), $path);
+        }
+        $result = (new GetDiskSpace())->execute(['path' => $path]);
+
+        self::assertFalse($result->isSuccessful());
     }
 }

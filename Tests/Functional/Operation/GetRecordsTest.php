@@ -193,4 +193,42 @@ class GetRecordsTest extends FunctionalTestCase
 
         self::assertFalse($result->isSuccessful());
     }
+
+    #[Test]
+    public function executeStripsCredentialColumnsFromAllRecords(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/user_credentials.csv');
+        $records = (new GetRecords())->execute([
+            'table' => 'fe_users',
+            'field' => 'username',
+            'value' => 'web_user',
+        ])->getValue();
+
+        self::assertCount(1, $records);
+        foreach (['password', 'mfa', 'uc'] as $column) {
+            self::assertArrayNotHasKey($column, $records[0]);
+        }
+
+        $records = (new GetRecords())->execute([
+            'table' => 'be_users',
+            'field' => ['uid'],
+            'value' => ['uid' => ['1', '10']],
+        ])->getValue();
+        self::assertCount(2, $records);
+        foreach ($records as $record) {
+            foreach (['password', 'mfa', 'password_reset_token', 'uc', 'user_settings'] as $column) {
+                self::assertArrayNotHasKey($column, $record);
+            }
+        }
+    }
+
+    #[Test]
+    public function executeRejectsCredentialColumnsInValueFilter(): void
+    {
+        self::assertFalse((new GetRecords())->execute([
+            'table' => 'be_users',
+            'field' => ['uid'],
+            'value' => ['password_reset_token' => 'x'],
+        ])->isSuccessful());
+    }
 }
