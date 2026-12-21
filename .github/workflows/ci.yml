@@ -7,6 +7,9 @@ on:
       - 'main'
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   unit-tests:
     name: Unit Tests (PHP ${{ matrix.php }}, TYPO3 ${{ matrix.typo3 }})
@@ -22,18 +25,20 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           extensions: intl, mbstring, pdo_sqlite
           tools: composer:v2
 
       - name: Install dependencies
+        env:
+          TYPO3_VERSION: ${{ matrix.typo3 }}
         run: |
-          composer require typo3/cms-core:${{ matrix.typo3 }} --no-update
+          composer require "typo3/cms-core:$TYPO3_VERSION" --no-update
           composer install --no-progress --prefer-dist
 
       - name: Run Unit Tests
@@ -58,18 +63,20 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           extensions: intl, mbstring, pdo_sqlite
           tools: composer:v2
 
       - name: Install dependencies
+        env:
+          TYPO3_VERSION: ${{ matrix.typo3 }}
         run: |
-          composer require typo3/cms-core:${{ matrix.typo3 }} --no-update
+          composer require "typo3/cms-core:$TYPO3_VERSION" --no-update
           composer install --no-progress --prefer-dist
 
       - name: Run Functional Tests
@@ -84,10 +91,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           extensions: intl, mbstring

@@ -1,0 +1,27 @@
+# Security checks (wapplersystems/typo3-security): composer audit, Psalm taint analysis, PHPStan, Semgrep – on every
+# push and pull request, and weekly, so that new advisories and new rules show up without a commit.
+# Locally: composer install, then composer security (or .Build/bin/typo3-security).
+# Accepted findings are in Build/psalm/baseline.xml and Build/phpstan/baseline.neon, each one reviewed.
+name: Security
+
+on:
+  push:
+    branches: [release/v14]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    # @main on purpose: new rules of typo3-security reach every extension without a commit here
+    uses: WapplerSystems/typo3-security/.github/workflows/typo3-extension.yml@main
+    with:
+      php-version: '8.4'

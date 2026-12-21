@@ -71,6 +71,8 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
         $pages = $queryBuilder
             ->select('uid')
             ->from('pages')
+            // the only predicate compares with the integer literal 1
+            // nosemgrep: typo3-raw-sql-from-input
             ->where(...$conditions)
             ->executeQuery()
             ->fetchAllAssociative();
@@ -110,6 +112,8 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
 
         $data = $queryBuilder
             ->addSelectLiteral(
+                // max() quotes $field as identifier; execute() admits only the result columns of isResultColumn()
+                // nosemgrep: typo3-raw-sql-from-input
                 $queryBuilder->expr()->max($field, 'max')
             )
             ->from('tx_pagespeedinsights_results')
@@ -135,6 +139,8 @@ class GetDegradedPageUids implements IOperation, SingletonInterface
         $data = $queryBuilder
             ->select($field.' as value')
             ->from('tx_pagespeedinsights_results')
+            // the predicates compare with integers or bind $strategy with createNamedParameter()
+            // nosemgrep: typo3-raw-sql-from-input
             ->where(...$constraints)
             ->orderBy('tstamp', 'DESC')
             ->setMaxResults(1)

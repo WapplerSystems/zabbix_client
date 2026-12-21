@@ -119,6 +119,8 @@ final class TerExtensionInformation
         $row = $queryBuilder
             ->selectLiteral(
                 'COUNT(*) AS known',
+                // $installed and $nextMajor are integers computed from the installed version, the rest is constant
+                // nosemgrep: typo3-raw-sql-from-input
                 'SUM(CASE WHEN ' . $queryBuilder->quoteIdentifier('integer_version') . ' > ' . $installed
                 . ' AND ' . $queryBuilder->quoteIdentifier('integer_version') . ' < ' . $nextMajor
                 . ' AND ' . $queryBuilder->quoteIdentifier('review_state') . ' <> ' . self::REVIEW_STATE_INSECURE

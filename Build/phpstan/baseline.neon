@@ -1,0 +1,187 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Authentication/KeyAuthenticationProvider.php
+
+		-
+			message: '#^Dead catch \- WapplerSystems\\ZabbixClient\\Exception\\InvalidOperationException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: ../../Classes/Middleware/ZabbixClient.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: ../../Classes/Middleware/ZabbixClient.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$logger Logger\)\: Unexpected token "\$logger", expected type at offset 9 on line 1$#'
+			identifier: phpDoc.parseError
+			count: 2
+			path: ../../Classes/Middleware/ZabbixClient.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between WapplerSystems\\ZabbixClient\\OperationResult and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Middleware/ZabbixClient.php
+
+		-
+			message: '#^Offset ''dev_requirement'' on array\{pretty_version\: string, version\?\: string, reference\?\: string\|null, type\?\: string, install_path\?\: string, aliases\?\: array\<string\>, dev_requirement\: bool, replaced\?\: array\<string\>, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Operation/GetComposerPackages.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, pretty_version\: string, version\: string, reference\: string\|null, type\: string, install_path\: string, aliases\: array\<string\>, dev\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Operation/GetComposerPackages.php
+
+		-
+			message: '#^Offset ''versions'' on array\{root\: array\{name\: string, pretty_version\: string, version\: string, reference\: string\|null, type\: string, install_path\: string, aliases\: array\<string\>, dev\: bool\}, versions\: array\<string, array\{pretty_version\?\: string, version\?\: string, reference\?\: string\|null, type\?\: string, install_path\?\: string, aliases\?\: array\<string\>, dev_requirement\: bool, replaced\?\: array\<string\>, \.\.\.\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Operation/GetComposerPackages.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: ../../Classes/Operation/GetEnvironmentStatus.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<int\<0, max\>, string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Operation/GetExtensionList.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Operation/GetExtensionList.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: ../../Classes/Operation/GetExtensionList.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../Classes/Operation/GetExtensionList.php
+
+		-
+			message: '#^Variable \$EM_CONF might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../../Classes/Operation/GetExtensionList.php
+
+		-
+			message: '#^Variable \$EM_CONF might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../Classes/Operation/GetExtensionVersion.php
+
+		-
+			message: '#^Variable \$feature might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../Classes/Operation/GetFeatureValue.php
+
+		-
+			message: '#^Cannot use array destructuring on string\.$#'
+			identifier: offsetAccess.nonArray
+			count: 2
+			path: ../../Classes/Operation/GetFilesystemChecksum.php
+
+		-
+			message: '#^Method WapplerSystems\\ZabbixClient\\Operation\\GetFilesystemChecksum\:\:getFolderChecksum\(\) should return string but returns array\<int, array\|string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Operation/GetFilesystemChecksum.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(string/bool FALSE if path is not a file or md5 checksum of given file\)\: Unexpected token "/bool", expected TOKEN_HORIZONTAL_WS at offset 111 on line 5$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../Classes/Operation/GetFilesystemChecksum.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Operation/GetFilesystemChecksum.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$logger Logger\)\: Unexpected token "\$logger", expected type at offset 9 on line 1$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../Classes/Operation/GetZabbixLogFileSize.php
+
+		-
+			message: '#^PHPDoc tag @var has invalid value \(\$write FileWriter\)\: Unexpected token "\$write", expected type at offset 9 on line 1$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: ../../Classes/Operation/GetZabbixLogFileSize.php
+
+		-
+			message: '#^Offset 2 on array\{non\-falsy\-string, non\-falsy\-string&numeric\-string, numeric\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Packagist/OutdatedEvaluator.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Packagist/ReleaseList.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 9
+			path: ../../Classes/Response/Stream.php
+
+		-
+			message: '#^Parameter \#1 \$callback of function set_error_handler expects \(callable\(int, string, string, int\)\: bool\)\|null, Closure\(mixed\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Response/Stream.php
+
+		-
+			message: '#^Property WapplerSystems\\ZabbixClient\\Response\\Stream\:\:\$resource \(resource\) does not accept null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: ../../Classes/Response/Stream.php
+
+		-
+			message: '#^Offset ''dir'' on array\{name\: string, passwd\: string, uid\: int, gid\: int, gecos\: string, dir\: string, shell\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/ComposerRunner.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/ComposerRunner.php
+
+		-
+			message: '#^Call to an undefined method GuzzleHttp\\ClientInterface\:\:getAsync\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Service/PackagistClient.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 0 and 0 will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/PackagistClient.php

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.46.0@69850554cd4efebc0a06623f867636578b9e2982">
+  <file src="Classes/Operation/CheckPathExists.php">
+    <TaintedFile>
+      <code><![CDATA[$path]]></code>
+    </TaintedFile>
+  </file>
+  <file src="Classes/Operation/Extension/PageSpeedInsights/GetDegradedPageUids.php">
+    <TaintedSql>
+      <code><![CDATA[$field.' as value']]></code>
+    </TaintedSql>
+  </file>
+  <file src="Classes/Operation/GetExtensionList.php">
+    <UndefinedVariable>
+      <code><![CDATA[$EM_CONF]]></code>
+    </UndefinedVariable>
+  </file>
+  <file src="Classes/Operation/GetExtensionVersion.php">
+    <UndefinedVariable>
+      <code><![CDATA[$EM_CONF]]></code>
+      <code><![CDATA[$EM_CONF]]></code>
+    </UndefinedVariable>
+  </file>
+  <file src="Classes/Operation/GetFilesystemChecksum.php">
+    <TaintedFile>
+      <code><![CDATA[dir($path)]]></code>
+      <code><![CDATA[md5_file($path)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[md5_file($path)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="Classes/Operation/GetResponseTime.php">
+    <TaintedUrlComponent>
+      <code><![CDATA[fopen($url, 'r', false, $context)]]></code>
+    </TaintedUrlComponent>
+  </file>
+  <file src="Classes/Operation/GetSSLCertificateExpiry.php">
+    <TaintedSSRF>
+      <code><![CDATA[stream_socket_client(
+            'ssl://' . $domain . ':443',
+            $errno,
+            $errstr,
+            10,
+            STREAM_CLIENT_CONNECT,
+            $context
+        )]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="Classes/Operation/HasScriptExecutionInPublicDirs.php">
+    <TaintedSSRF>
+      <code><![CDATA[$url]]></code>
+    </TaintedSSRF>
+  </file>
+</files>
