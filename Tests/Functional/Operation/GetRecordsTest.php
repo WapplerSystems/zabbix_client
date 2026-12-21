@@ -117,4 +117,80 @@ class GetRecordsTest extends FunctionalTestCase
         self::assertIsArray($records);
         self::assertEmpty($records);
     }
+
+    #[Test]
+    public function executeWithValueListReturnsMatchingRecords(): void
+    {
+        $operation = new GetRecords();
+        $result = $operation->execute([
+            'table' => 'be_users',
+            'field' => ['uid'],
+            'value' => ['uid' => ['1', '2']],
+            'checkEnableFields' => false,
+        ]);
+
+        self::assertTrue($result->isSuccessful());
+        $uids = array_map(static fn(array $record): int => (int)$record['uid'], $result->getValue());
+        sort($uids);
+        self::assertSame([1, 2], $uids);
+    }
+
+    #[Test]
+    public function executeBindsValueListInsteadOfInliningSql(): void
+    {
+        $operation = new GetRecords();
+        $result = $operation->execute([
+            'table' => 'be_users',
+            'field' => ['uid'],
+            'value' => ['uid' => ['0) OR (1=1']],
+            'checkEnableFields' => false,
+        ]);
+
+        // inlined, this matched every row; bound as a string it matches none
+        self::assertTrue($result->isSuccessful());
+        self::assertSame([], $result->getValue());
+    }
+
+    #[Test]
+    public function executeRejectsFilteringOnProtectedFields(): void
+    {
+        $operation = new GetRecords();
+        $result = $operation->execute([
+            'table' => 'be_users',
+            'field' => ['password'],
+            'value' => ['password' => ['x']],
+            'checkEnableFields' => false,
+        ]);
+
+        self::assertFalse($result->isSuccessful());
+    }
+
+    #[Test]
+    public function executeRejectsNestedOrEmptyValueLists(): void
+    {
+        $operation = new GetRecords();
+        foreach ([['uid' => [['1']]], ['uid' => []]] as $value) {
+            $result = $operation->execute([
+                'table' => 'be_users',
+                'field' => ['uid'],
+                'value' => $value,
+                'checkEnableFields' => false,
+            ]);
+            self::assertFalse($result->isSuccessful());
+        }
+    }
+
+    #[Test]
+    public function executeRejectsMixedScalarAndArrayParameters(): void
+    {
+        $operation = new GetRecords();
+        $result = $operation->execute([
+            'table' => 'be_users',
+            'field' => 'uid',
+            'value' => ['1'],
+            'checkEnableFields' => false,
+        ]);
+
+        self::assertFalse($result->isSuccessful());
+    }
 }
