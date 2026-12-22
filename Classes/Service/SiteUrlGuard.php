@@ -39,6 +39,10 @@ class SiteUrlGuard
      * Returns the URL to request: the given one if it points to a configured site,
      * otherwise the base of the first site with $path appended.
      *
+     * Only http(s) URLs of configured site hosts are returned, see isAllowedUrl().
+     * @psalm-taint-escape ssrf
+     * @psalm-taint-escape file
+     *
      * @throws InvalidArgumentException
      */
     public function resolveUrl(mixed $url, string $path = ''): string
