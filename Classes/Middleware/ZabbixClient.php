@@ -77,7 +77,10 @@ class ZabbixClient implements MiddlewareInterface
             return $response->withStatus(403, 'Not allowed');
         }
 
-        $key = $request->getParsedBody()['key'] ?? $request->getQueryParams()['key'] ?? '';
+        // The key is only accepted in the POST body: in the query string it would end up
+        // in web server access logs, proxy logs and the browser history.
+        $parsedBody = $request->getParsedBody();
+        $key = is_array($parsedBody) ? (string)($parsedBody['key'] ?? '') : '';
         if (!$keyAuthenticationProvider->hasValidKey($key)) {
             /** @var Response $response */
             $response = GeneralUtility::makeInstance(Response::class);
@@ -90,7 +93,8 @@ class ZabbixClient implements MiddlewareInterface
         }
 
         $operation = $request->getParsedBody()['operation'] ?? $request->getQueryParams()['operation'] ?? null;
-        $params = array_merge($request->getParsedBody() ?? [], $request->getQueryParams() ?? []);
+        $params = array_merge(is_array($parsedBody) ? $parsedBody : [], $request->getQueryParams());
+        unset($params['key']);
 
 
         // Operations run outside the frontend rendering, but core code reads TypoScript "config." and
