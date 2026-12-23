@@ -48,11 +48,11 @@ class ZabbixClientTest extends FunctionalTestCase
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
     }
 
-    private function createRequest(string $path, array $queryParams = []): ServerRequestInterface
+    private function createRequest(string $path, array $body = [], array $queryParams = []): ServerRequestInterface
     {
         $uri = new Uri('https://example.com' . $path);
-        $request = new ServerRequest($uri, 'GET');
-        return $request->withQueryParams($queryParams)->withUri($uri);
+        $request = new ServerRequest($uri, 'POST');
+        return $request->withParsedBody($body)->withQueryParams($queryParams)->withUri($uri);
     }
 
     #[Test]
@@ -95,6 +95,23 @@ class ZabbixClientTest extends FunctionalTestCase
         $handler = $this->createHandler();
         $request = $this->createRequest('/zabbixclient/', [
             'key' => 'wrong-key',
+            'operation' => 'GetPHPVersion',
+        ]);
+
+        $response = $middleware->process($request, $handler);
+
+        self::assertSame(403, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function apiKeyInQueryStringReturns403(): void
+    {
+        $operationManager = $this->get(OperationManager::class);
+        $middleware = new ZabbixClient($operationManager);
+
+        $handler = $this->createHandler();
+        $request = $this->createRequest('/zabbixclient/', [], [
+            'key' => 'test-api-key-12345',
             'operation' => 'GetPHPVersion',
         ]);
 
