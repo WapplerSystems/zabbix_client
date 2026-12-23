@@ -70,12 +70,6 @@ class CheckPathExists implements IOperation, SingletonInterface
             $path = substr($path, 0, -1);
         }
 
-        // FIXME remove this hacky part
-        // skip path checks for CLI mode
-        if (defined('TYPO3_cliMode')) {
-            return $path;
-        }
-
         $path = GeneralUtility::getFileAbsFileName($path);
         if (GeneralUtility::isAllowedAbsPath($path)) {
             return $path;

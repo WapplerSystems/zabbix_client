@@ -73,12 +73,6 @@ class GetFilesystemChecksum implements IOperation, SingletonInterface
             $path = substr($path, 0, -1);
         }
 
-        // FIXME remove this hacky part
-        // skip path checks for CLI mode
-        if (defined('TYPO3_cliMode')) {
-            return $path;
-        }
-
         // getFileAbsFileName can't handle directory path with trailing / correctly
         $path = GeneralUtility::getFileAbsFileName($path);
         if (GeneralUtility::isAllowedAbsPath($path)) {
