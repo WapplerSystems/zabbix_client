@@ -39,7 +39,7 @@ class ZabbixClientWithoutApiKeyTest extends FunctionalTestCase
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
     }
 
-    private function process(array $queryParams): ResponseInterface
+    private function process(array $body): ResponseInterface
     {
         $handler = new class implements RequestHandlerInterface {
             public function handle(ServerRequestInterface $request): ResponseInterface
@@ -48,7 +48,7 @@ class ZabbixClientWithoutApiKeyTest extends FunctionalTestCase
             }
         };
         $uri = new Uri('https://example.com/zabbixclient/');
-        $request = (new ServerRequest($uri, 'GET'))->withQueryParams($queryParams);
+        $request = (new ServerRequest($uri, 'POST'))->withParsedBody($body);
 
         return (new ZabbixClient($this->get(OperationManager::class)))->process($request, $handler);
     }

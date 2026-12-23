@@ -13,12 +13,6 @@ parameters:
 			path: ../../Classes/Middleware/ZabbixClient.php
 
 		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: ../../Classes/Middleware/ZabbixClient.php
-
-		-
 			message: '#^PHPDoc tag @var has invalid value \(\$logger Logger\)\: Unexpected token "\$logger", expected type at offset 9 on line 1$#'
 			identifier: phpDoc.parseError
 			count: 2

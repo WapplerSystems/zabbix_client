@@ -12,15 +12,13 @@ Troubleshooting
 I do not receive any data from my TYPO3 website
 ===============================================
 
-Try to retrieve the JSON output via browser.
+Try to retrieve the JSON output with curl. The API key is only accepted in the
+POST body, never in the query string:
 
-For TYPO3 systems >= 9:
+.. code-block:: bash
 
-``https://<domain>/zabbixclient/?key=<your-key>&operation=GetTYPO3Version``
-
-For TYPO3 systems < 9:
-
-``https://<domain>/index.php?eID=zabbixclient&key=<your-key>&operation=GetTYPO3Version``
+   curl -X POST --data-urlencode 'key=<your-key>' \
+     'https://<domain>/zabbixclient/?operation=GetTYPO3Version'
 
 
 
